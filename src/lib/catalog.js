@@ -1,0 +1,296 @@
+'use strict';
+
+/**
+ * Acesso ao catálogo: índices, busca com pontuação, filtros e paginação.
+ *
+ * O arquivo `src/data/catalog.json` é a fonte de verdade. Para plugar conteúdo
+ * próprio, basta manter o mesmo formato — nada aqui depende de terceiros.
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const config = require('../config');
+
+const ARQUIVO_CATALOGO = path.join(__dirname, '..', 'data', 'catalog.json');
+
+let bruto;
+let titulos;
+let porId;
+
+function carregar() {
+  bruto = JSON.parse(fs.readFileSync(ARQUIVO_CATALOGO, 'utf8'));
+  titulos = bruto.titulos;
+  porId = new Map(titulos.map((t) => [t.id, t]));
+  return bruto;
+}
+
+/** Remove acentos, pontuação e normaliza espaços. */
+function normalizar(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokens(texto) {
+  return normalizar(texto).split(' ').filter((t) => t.length > 1);
+}
+
+/** Resumo público de um título (sem endereços de mídia). */
+function resumo(titulo) {
+  const base = {
+    id: titulo.id,
+    tipo: titulo.tipo,
+    titulo: titulo.titulo,
+    tituloOriginal: titulo.tituloOriginal,
+    ano: titulo.ano,
+    sinopse: titulo.sinopse,
+    generos: titulo.generos,
+    pais: titulo.pais,
+    estudio: titulo.estudio,
+    classificacao: titulo.classificacao,
+    nota: titulo.nota,
+    duracao: titulo.duracao ?? null,
+    duracaoMedia: titulo.duracaoMedia ?? null,
+    destaque: Boolean(titulo.destaque),
+    cartaz: titulo.cartaz,
+    fundo: titulo.fundo,
+    url: `/v1/titulos/${titulo.id}`,
+  };
+  if (titulo.tipo === 'serie') {
+    base.temporadas = (titulo.temporadas || []).length;
+    base.episodios = (titulo.temporadas || []).reduce((total, t) => total + t.episodios.length, 0);
+  }
+  return base;
+}
+
+/** Detalhe completo, ainda sem URLs de reprodução. */
+function detalhe(titulo) {
+  const base = resumo(titulo);
+  return {
+    ...base,
+    direcao: titulo.direcao ?? null,
+    temporadas: (titulo.temporadas || []).map((temporada) => ({
+      numero: temporada.numero,
+      titulo: temporada.titulo,
+      episodios: temporada.episodios.map((ep) => ({
+        numero: ep.numero,
+        titulo: ep.titulo,
+        sinopse: ep.sinopse,
+        duracao: ep.duracao ?? null,
+        cartaz: ep.cartaz ?? titulo.cartaz,
+        url: `/v1/titulos/${titulo.id}?temporada=${temporada.numero}&episodio=${ep.numero}`,
+      })),
+    })),
+  };
+}
+
+function buscarPorId(id) {
+  return porId.get(String(id ?? '').toLowerCase()) || null;
+}
+
+function todos() {
+  return titulos;
+}
+
+function generos() {
+  const contagem = new Map();
+  for (const titulo of titulos) {
+    for (const genero of titulo.generos) contagem.set(genero, (contagem.get(genero) || 0) + 1);
+  }
+  return [...contagem.entries()]
+    .map(([nome, quantidade]) => ({ nome, quantidade }))
+    .sort((a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+/** Pontuação de relevância para uma consulta textual. */
+function pontuar(titulo, termos, consultaNormalizada) {
+  const campos = [
+    { texto: normalizar(titulo.titulo), peso: 12 },
+    { texto: normalizar(titulo.tituloOriginal), peso: 8 },
+    { texto: normalizar(titulo.generos.join(' ')), peso: 4 },
+    { texto: normalizar(titulo.direcao || ''), peso: 6 },
+    { texto: normalizar(titulo.estudio || ''), peso: 3 },
+    { texto: normalizar(titulo.sinopse), peso: 2 },
+  ];
+
+  let pontos = 0;
+  for (const termo of termos) {
+    for (const campo of campos) {
+      if (!campo.texto) continue;
+      if (campo.texto === termo) pontos += campo.peso * 2;
+      else if (campo.texto.startsWith(termo)) pontos += campo.peso * 1.4;
+      else if (campo.texto.includes(` ${termo}`)) pontos += campo.peso;
+      else if (campo.texto.includes(termo)) pontos += campo.peso * 0.6;
+    }
+    if (String(titulo.ano) === termo) pontos += 10;
+  }
+
+  const tituloNormalizado = normalizar(titulo.titulo);
+  if (consultaNormalizada && tituloNormalizado === consultaNormalizada) pontos += 40;
+  else if (tituloNormalizado.startsWith(consultaNormalizada)) pontos += 18;
+  else if (consultaNormalizada && tituloNormalizado.includes(consultaNormalizada)) pontos += 10;
+
+  return Math.round(pontos * 100) / 100;
+}
+
+const ORDENACOES = {
+  relevancia: null,
+  titulo: (a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'),
+  ano: (a, b) => (a.ano || 0) - (b.ano || 0),
+  'ano-desc': (a, b) => (b.ano || 0) - (a.ano || 0),
+  nota: (a, b) => (b.nota || 0) - (a.nota || 0),
+};
+
+function filtrar({ consulta = '', tipo = null, genero = null, ano = null, destaque = null } = {}) {
+  const consultaNormalizada = normalizar(consulta);
+  const termos = tokens(consulta);
+  const tipoNormalizado = tipo ? (tipo === 'filmes' ? 'filme' : tipo === 'series' ? 'serie' : tipo) : null;
+
+  const resultados = [];
+  for (const titulo of titulos) {
+    if (tipoNormalizado && titulo.tipo !== tipoNormalizado) continue;
+    if (genero && !titulo.generos.some((g) => normalizar(g) === normalizar(genero))) continue;
+    if (ano && Number(ano) !== titulo.ano) continue;
+    if (destaque === true && !titulo.destaque) continue;
+
+    if (!termos.length) {
+      resultados.push({ titulo, relevancia: null });
+      continue;
+    }
+    const relevancia = pontuar(titulo, termos, consultaNormalizada);
+    if (relevancia >= 1.5) resultados.push({ titulo, relevancia });
+  }
+  return resultados;
+}
+
+function paginar(itens, { pagina = 1, limite = 20 } = {}) {
+  const porPagina = Math.min(Math.max(Number(limite) || 20, 1), config.maxPagina);
+  const totalPaginas = Math.max(1, Math.ceil(itens.length / porPagina));
+  const paginaAtual = Math.min(Math.max(Number(pagina) || 1, 1), totalPaginas);
+  const inicio = (paginaAtual - 1) * porPagina;
+  return {
+    itens: itens.slice(inicio, inicio + porPagina),
+    paginacao: {
+      pagina: paginaAtual,
+      limite: porPagina,
+      total: itens.length,
+      paginas: totalPaginas,
+      proxima: paginaAtual < totalPaginas ? paginaAtual + 1 : null,
+      anterior: paginaAtual > 1 ? paginaAtual - 1 : null,
+    },
+  };
+}
+
+function listar({ consulta = '', tipo = null, genero = null, ano = null, destaque = null, ordenar = 'relevancia', pagina = 1, limite = 20 } = {}) {
+  const filtrados = filtrar({ consulta, tipo, genero, ano, destaque });
+  const comparador = ORDENACOES[ordenar] ?? null;
+
+  if (comparador) {
+    filtrados.sort((a, b) => comparador(a.titulo, b.titulo) || a.titulo.titulo.localeCompare(b.titulo.titulo, 'pt-BR'));
+  } else {
+    filtrados.sort((a, b) => (b.relevancia ?? 0) - (a.relevancia ?? 0) || (b.titulo.nota || 0) - (a.titulo.nota || 0));
+  }
+
+  const { itens, paginacao } = paginar(filtrados, { pagina, limite });
+  return {
+    itens: itens.map((item) => ({
+      ...resumo(item.titulo),
+      ...(item.relevancia !== null ? { relevancia: item.relevancia } : {}),
+    })),
+    paginacao,
+  };
+}
+
+function destaques() {
+  return titulos.filter((t) => t.destaque).map(resumo);
+}
+
+function relacionados(titulo, limite = 6) {
+  const generosAlvo = new Set(titulo.generos);
+  return titulos
+    .filter((outro) => outro.id !== titulo.id)
+    .map((outro) => {
+      const comuns = outro.generos.filter((g) => generosAlvo.has(g)).length;
+      return { outro, pontos: comuns * 2 + (outro.tipo === titulo.tipo ? 1 : 0) };
+    })
+    .filter((item) => item.pontos > 0)
+    .sort((a, b) => b.pontos - a.pontos || (b.outro.nota || 0) - (a.outro.nota || 0))
+    .slice(0, limite)
+    .map((item) => resumo(item.outro));
+}
+
+function temporada(titulo, numero) {
+  return (titulo.temporadas || []).find((t) => t.numero === Number(numero)) || null;
+}
+
+function episodio(titulo, numeroTemporada, numeroEpisodio) {
+  const t = temporada(titulo, numeroTemporada);
+  if (!t) return null;
+  return t.episodios.find((e) => e.numero === Number(numeroEpisodio)) || null;
+}
+
+/** Próximo episódio da série, na ordem de temporada/episódio. */
+function proximoEpisodio(titulo, numeroTemporada, numeroEpisodio) {
+  if (titulo.tipo !== 'serie') return null;
+  const temporadas = titulo.temporadas || [];
+  for (const t of temporadas) {
+    if (t.numero !== Number(numeroTemporada)) continue;
+    const ep = t.episodios.find((e) => e.numero === Number(numeroEpisodio));
+    if (!ep) return null;
+    const indice = t.episodios.indexOf(ep);
+    if (indice + 1 < t.episodios.length) {
+      return { temporada: t.numero, episodio: t.episodios[indice + 1] };
+    }
+    const proximaTemporada = temporadas.find((x) => x.numero === t.numero + 1);
+    if (proximaTemporada?.episodios.length) {
+      return { temporada: proximaTemporada.numero, episodio: proximaTemporada.episodios[0] };
+    }
+    return null;
+  }
+  return null;
+}
+
+/** Fontes de reprodução para um título ou episódio (com URLs — uso interno). */
+function fontesBrutas(titulo, numeroTemporada = null, numeroEpisodio = null) {
+  if (titulo.tipo === 'serie') {
+    if (!numeroTemporada || !numeroEpisodio) {
+      const primeira = (titulo.temporadas || [])[0];
+      if (!primeira?.episodios?.length) return { episodio: null, fontes: [] };
+      return { episodio: { temporada: primeira.numero, ...primeira.episodios[0] }, fontes: primeira.episodios[0].fontes || [] };
+    }
+    const ep = episodio(titulo, numeroTemporada, numeroEpisodio);
+    if (!ep) return { episodio: null, fontes: [] };
+    return { episodio: { temporada: Number(numeroTemporada), ...ep }, fontes: ep.fontes || [] };
+  }
+  return { episodio: null, fontes: titulo.fontes || [] };
+}
+
+function metadados() {
+  return bruto.meta;
+}
+
+carregar();
+
+module.exports = {
+  normalizar,
+  tokens,
+  resumo,
+  detalhe,
+  buscarPorId,
+  todos,
+  generos,
+  listar,
+  destaques,
+  relacionados,
+  temporada,
+  episodio,
+  proximoEpisodio,
+  fontesBrutas,
+  metadados,
+  paginar,
+  recarregar: carregar,
+};

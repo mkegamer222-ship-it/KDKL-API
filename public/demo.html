@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Player ao vivo — KDKL API</title>
+    <meta name="description" content="Demonstração ao vivo do player próprio da KDKL API dentro de um iframe assinado." />
+    <meta name="kdkl-api" content="" />
+    <meta name="theme-color" content="#0a0812" />
+    <link rel="icon" href="/assets/art/marca.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/vendor/fonts/mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/css/base.css?v=1" />
+    <link rel="stylesheet" href="/assets/css/site.css?v=1" />
+    <script src="/assets/js/tema-inicial.js?v=1"></script>
+  </head>
+  <body>
+    <header class="topo">
+      <div class="topo__interno">
+        <a class="marca" href="/" aria-label="KDKL API — página inicial">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <linearGradient id="marca-demo" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8b6bff" />
+                <stop offset="0.55" stop-color="#6d4bff" />
+                <stop offset="1" stop-color="#2ee6c5" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="#0b0916" />
+            <path d="M18 18 L32 46 L46 18 L40 18 L32 34.5 L24 18 Z" fill="url(#marca-demo)" />
+          </svg>
+          <span>kdkl<b>api</b></span>
+        </a>
+        <nav class="nav" aria-label="Principal">
+          <a href="/doc">API</a>
+          <a href="/demo" aria-current="page">Player</a>
+          <a href="/status">Status</a>
+          <a href="/openapi.json">OpenAPI</a>
+        </nav>
+        <div class="topo__acoes">
+          <button class="botao-icone tema" data-tema-botao aria-label="Alternar tema">
+            <svg class="lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" /></svg>
+            <svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /></svg>
+          </button>
+          <a class="btn btn--principal btn--pequeno btn--esconder" href="/doc#reproducao">Como embutir</a>
+          <button class="botao-icone menu-mobile" id="botao-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="painel-mobile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="painel-mobile" id="painel-mobile">
+      <a href="/">Início</a>
+      <a href="/doc">Documentação</a>
+      <a href="/status">Status</a>
+      <a class="btn btn--principal" href="/doc#reproducao">Como embutir</a>
+    </div>
+
+    <main class="container" style="padding-block: clamp(28px, 4vw, 56px)">
+      <div class="cabecalho-secao">
+        <div class="cabecalho-secao__texto">
+          <span class="olho">Demonstração</span>
+          <h1 style="font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.9rem)">O player, ao vivo e dentro de um iframe</h1>
+          <p>
+            Cada troca de título emite uma nova sessão assinada. O endereço de mídia nunca aparece
+            nesta página — apenas o embed.
+          </p>
+        </div>
+      </div>
+
+      <div class="demo__lista" id="demo-titulos" style="margin-bottom: 18px">
+        <button class="chip" data-titulo="big-buck-bunny" aria-pressed="true">Big Buck Bunny</button>
+        <button class="chip" data-titulo="sintel" aria-pressed="false">Sintel</button>
+        <button class="chip" data-titulo="elephants-dream" aria-pressed="false">Elephants Dream</button>
+        <button class="chip" data-titulo="tears-of-steel" aria-pressed="false">Tears of Steel</button>
+        <button class="chip" data-titulo="curtas-abertos" aria-pressed="false">Curtas Abertos</button>
+      </div>
+
+      <div class="cartao" style="padding: 10px">
+        <div class="moldura__barra">
+          <i></i><i></i><i></i>
+          <span class="moldura__url" id="demo-url">/embed/v1.…</span>
+        </div>
+        <div style="border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: #05040a; border: 1px solid var(--line)">
+          <iframe
+            id="player-demo"
+            title="Player de demonstração"
+            style="width: 100%; height: 100%; border: 0"
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+          ></iframe>
+        </div>
+      </div>
+
+      <div class="grade" style="grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); margin-top: 22px">
+        <div class="codigo">
+          <div class="codigo__topo">
+            <span class="codigo__rotulo">embed gerado agora</span>
+            <button class="copiar" data-copiar="proximo"><span>copiar</span></button>
+          </div>
+          <pre><code id="demo-codigo">&lt;iframe src="/embed/v1.…" allowfullscreen&gt;&lt;/iframe&gt;</code></pre>
+        </div>
+
+        <div class="cartao" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <span class="etiqueta">Regras ativas</span>
+          <p class="texto-suave" style="font-size: 0.88rem">
+            O iframe acima carrega em <code>/embed/&lt;token&gt;</code>. A API confere quatro coisas
+            antes de entregar qualquer mídia.
+          </p>
+          <div class="empilhar" style="gap: 8px; font-size: 0.84rem; color: var(--text-suave)">
+            <span>• contexto de navegação é iframe</span>
+            <span>• origem autorizada no <code>Referer</code></span>
+            <span>• assinatura HMAC válida</span>
+            <span>• token dentro da validade</span>
+          </div>
+          <a class="btn btn--pequeno" id="abrir-direto" href="#" target="_blank" rel="noopener">Abrir o embed direto ↗</a>
+          <span class="suave" style="font-size: 0.76rem">Abrir direto deve retornar 403 — é o comportamento esperado.</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="rodape">
+      <div class="container rodape__fim" style="margin-top: 0; padding-top: 0; border: 0">
+        <span>© <span id="ano">2026</span> KDKL API · catálogo de demonstração</span>
+        <span class="linha">
+          <a href="/doc" style="color: var(--brand-claro)">Documentação</a>
+          <span>·</span>
+          <a href="/status" style="color: var(--brand-claro)">Status</a>
+        </span>
+      </div>
+    </footer>
+
+    <script src="/assets/js/ui.js?v=1" defer></script>
+    <script src="/assets/js/demo.js?v=1" defer></script>
+  </body>
+</html>

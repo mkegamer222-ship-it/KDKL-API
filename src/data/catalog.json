@@ -1,0 +1,348 @@
+{
+  "meta": {
+    "nome": "Catálogo de demonstração",
+    "aviso": "Filmes abertos (Creative Commons) usados para demonstrar a API. Substitua por conteúdo próprio ou licenciado antes de publicar.",
+    "atualizadoEm": "2026-11-30"
+  },
+  "titulos": [
+    {
+      "id": "big-buck-bunny",
+      "tipo": "filme",
+      "titulo": "Big Buck Bunny",
+      "tituloOriginal": "Big Buck Bunny",
+      "ano": 2008,
+      "duracao": 596,
+      "sinopse": "Um coelho grande e gentil decide dar uma lição em três roedores que atormentam os animais da floresta. Curta-metragem aberto produzido pelo Blender Institute para demonstrar animação 3D livre.",
+      "generos": [
+        "Animação",
+        "Comédia",
+        "Família"
+      ],
+      "pais": "Países Baixos",
+      "estudio": "Blender Institute",
+      "direcao": "Sacha Goedegebure",
+      "classificacao": "L",
+      "nota": 8.1,
+      "destaque": true,
+      "cartaz": "/assets/art/big-buck-bunny-poster.svg",
+      "fundo": "/assets/art/big-buck-bunny-fundo.svg",
+      "fontes": [
+        {
+          "id": "bbb-hls",
+          "rotulo": "Adaptativo",
+          "qualidade": 1080,
+          "audio": "original",
+          "tipo": "hls",
+          "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+          "legendas": [
+            {
+              "idioma": "pt-BR",
+              "rotulo": "Português (BR)",
+              "url": "/assets/legendas/demo-ptbr.vtt"
+            },
+            {
+              "idioma": "en",
+              "rotulo": "English",
+              "url": "/assets/legendas/demo-en.vtt"
+            }
+          ]
+        },
+        {
+          "id": "bbb-mp4",
+          "rotulo": "Direto",
+          "qualidade": 720,
+          "audio": "original",
+          "tipo": "mp4",
+          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+          "legendas": [
+            {
+              "idioma": "pt-BR",
+              "rotulo": "Português (BR)",
+              "url": "/assets/legendas/demo-ptbr.vtt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sintel",
+      "tipo": "filme",
+      "titulo": "Sintel",
+      "tituloOriginal": "Sintel",
+      "ano": 2010,
+      "duracao": 888,
+      "sinopse": "Uma jovem solitária cruza um mundo hostil à procura do dragão que criou quando filhote. Um drama de fantasia sobre perda, amizade e tempo.",
+      "generos": [
+        "Animação",
+        "Fantasia",
+        "Drama"
+      ],
+      "pais": "Países Baixos",
+      "estudio": "Blender Foundation",
+      "direcao": "Colin Levy",
+      "classificacao": "10",
+      "nota": 8.4,
+      "destaque": true,
+      "cartaz": "/assets/art/sintel-poster.svg",
+      "fundo": "/assets/art/sintel-fundo.svg",
+      "fontes": [
+        {
+          "id": "sintel-mp4",
+          "rotulo": "Direto",
+          "qualidade": 720,
+          "audio": "original",
+          "tipo": "mp4",
+          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+          "legendas": [
+            {
+              "idioma": "en",
+              "rotulo": "English",
+              "url": "/assets/legendas/demo-en.vtt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elephants-dream",
+      "tipo": "filme",
+      "titulo": "Elephants Dream",
+      "tituloOriginal": "Elephants Dream",
+      "ano": 2006,
+      "duracao": 654,
+      "sinopse": "Dois homens percorrem uma máquina infinita e surreal, cada um enxergando a mesma realidade de forma oposta. O primeiro filme aberto do mundo.",
+      "generos": [
+        "Animação",
+        "Ficção científica",
+        "Experimental"
+      ],
+      "pais": "Países Baixos",
+      "estudio": "Blender Foundation",
+      "direcao": "Bassam Kurdali",
+      "classificacao": "12",
+      "nota": 7.6,
+      "destaque": false,
+      "cartaz": "/assets/art/elephants-dream-poster.svg",
+      "fundo": "/assets/art/elephants-dream-fundo.svg",
+      "fontes": [
+        {
+          "id": "ed-mp4",
+          "rotulo": "Direto",
+          "qualidade": 720,
+          "audio": "original",
+          "tipo": "mp4",
+          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+          "legendas": [
+            {
+              "idioma": "en",
+              "rotulo": "English",
+              "url": "/assets/legendas/demo-en.vtt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tears-of-steel",
+      "tipo": "filme",
+      "titulo": "Tears of Steel",
+      "tituloOriginal": "Tears of Steel",
+      "ano": 2012,
+      "duracao": 734,
+      "sinopse": "Em uma Amsterdã futurista, cientistas tentam impedir um desastre usando memórias de um amor perdido. Curta de ficção científica com efeitos práticos e digitais combinados.",
+      "generos": [
+        "Ficção científica",
+        "Ação",
+        "Drama"
+      ],
+      "pais": "Países Baixos",
+      "estudio": "Blender Foundation",
+      "direcao": "Ian Hubert",
+      "classificacao": "12",
+      "nota": 7.9,
+      "destaque": true,
+      "cartaz": "/assets/art/tears-of-steel-poster.svg",
+      "fundo": "/assets/art/tears-of-steel-fundo.svg",
+      "fontes": [
+        {
+          "id": "tos-hls",
+          "rotulo": "Adaptativo",
+          "qualidade": 720,
+          "audio": "original",
+          "tipo": "hls",
+          "url": "https://test-streams.mux.dev/tears_of_steel_720p/master.m3u8",
+          "legendas": [
+            {
+              "idioma": "pt-BR",
+              "rotulo": "Português (BR)",
+              "url": "/assets/legendas/demo-ptbr.vtt"
+            }
+          ]
+        },
+        {
+          "id": "tos-mp4",
+          "rotulo": "Direto",
+          "qualidade": 1080,
+          "audio": "original",
+          "tipo": "mp4",
+          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+          "legendas": [
+            {
+              "idioma": "pt-BR",
+              "rotulo": "Português (BR)",
+              "url": "/assets/legendas/demo-ptbr.vtt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "curtas-abertos",
+      "tipo": "serie",
+      "titulo": "Curtas Abertos",
+      "tituloOriginal": "Open Shorts",
+      "ano": 2016,
+      "duracaoMedia": 540,
+      "sinopse": "Uma seleção de curtas de animação livre organizada em temporadas. Serve para demonstrar séries, temporadas, episódios, retomada de progresso e reprodução sequencial.",
+      "generos": [
+        "Animação",
+        "Antologia"
+      ],
+      "pais": "Países Baixos",
+      "estudio": "Blender Foundation",
+      "classificacao": "L",
+      "nota": 8.0,
+      "destaque": true,
+      "cartaz": "/assets/art/curtas-abertos-poster.svg",
+      "fundo": "/assets/art/curtas-abertos-fundo.svg",
+      "temporadas": [
+        {
+          "numero": 1,
+          "titulo": "Temporada 1",
+          "episodios": [
+            {
+              "numero": 1,
+              "titulo": "O coelho e a floresta",
+              "sinopse": "Um dia tranquilo vira disputa quando três roedores atravessam o caminho de um coelho gigante.",
+              "duracao": 596,
+              "cartaz": "/assets/art/big-buck-bunny-poster.svg",
+              "fontes": [
+                {
+                  "id": "t1e1-hls",
+                  "rotulo": "Adaptativo",
+                  "qualidade": 1080,
+                  "audio": "original",
+                  "tipo": "hls",
+                  "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                },
+                {
+                  "id": "t1e1-mp4",
+                  "rotulo": "Reserva",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 2,
+              "titulo": "A garota e o dragão",
+              "sinopse": "Uma jornada de fantasia sobre um vínculo que atravessa anos.",
+              "duracao": 888,
+              "cartaz": "/assets/art/sintel-poster.svg",
+              "fontes": [
+                {
+                  "id": "t1e2-mp4",
+                  "rotulo": "Direto",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+                  "legendas": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titulo": "Temporada 2",
+          "episodios": [
+            {
+              "numero": 1,
+              "titulo": "A máquina infinita",
+              "sinopse": "Dois pontos de vista sobre o mesmo labirinto.",
+              "duracao": 654,
+              "cartaz": "/assets/art/elephants-dream-poster.svg",
+              "fontes": [
+                {
+                  "id": "t2e1-mp4",
+                  "rotulo": "Direto",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                  "legendas": []
+                }
+              ]
+            },
+            {
+              "numero": 2,
+              "titulo": "Lágrimas de aço",
+              "sinopse": "O futuro depende de uma memória do passado.",
+              "duracao": 734,
+              "cartaz": "/assets/art/tears-of-steel-poster.svg",
+              "fontes": [
+                {
+                  "id": "t2e2-hls",
+                  "rotulo": "Adaptativo",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "hls",
+                  "url": "https://test-streams.mux.dev/tears_of_steel_720p/master.m3u8",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                },
+                {
+                  "id": "t2e2-mp4",
+                  "rotulo": "Reserva",
+                  "qualidade": 1080,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

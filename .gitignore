@@ -1,0 +1,18 @@
+# dependências
+node_modules/
+
+# dados de execução (progresso, favoritos, origens, chaves locais)
+/data/
+
+# artefatos gerados pelo build (fontes, artes, endpoints.json, hls.js)
+public/assets/vendor/
+public/assets/art/
+public/assets/data/
+
+# referências locais e segredos
+google_drive/
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db

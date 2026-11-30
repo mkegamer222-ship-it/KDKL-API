@@ -131,6 +131,30 @@ test('catálogo: identificação de temporada e episódio', () => {
   assert.equal(catalog.buscarEpisodioPorId('1209669'), null); // não está no catálogo real
 });
 
+test('catálogo: classifica a mídia entre própria e demonstração', () => {
+  const titulo = catalog.buscarPorId('550');
+  assert.equal(catalog.midiaDe(titulo), 'demonstracao');
+  assert.equal(catalog.resumo(titulo).midia, 'demonstracao');
+
+  const propria = {
+    ...titulo,
+    fontes: [{ id: 'a', url: 'https://cdn.seusite.com/filmes/550/master.m3u8' }],
+  };
+  assert.equal(catalog.midiaDe(propria), 'propria');
+
+  const mista = {
+    ...titulo,
+    fontes: [
+      { id: 'a', url: 'https://cdn.seusite.com/filmes/550/master.m3u8' },
+      { id: 'b', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+    ],
+  };
+  assert.equal(catalog.midiaDe(mista), 'mista');
+
+  assert.equal(catalog.midiaDe({ ...titulo, fontes: [] }), 'indisponivel');
+  assert.equal(catalog.midiaDe({ ...titulo, fontes: [{ id: 'x', url: ' ' }] }), 'propria');
+});
+
 test('catálogo: episódios e próximo episódio', () => {
   const serie = catalog.buscarPorId('66732');
   const ep = catalog.episodio(serie, 1, 2);

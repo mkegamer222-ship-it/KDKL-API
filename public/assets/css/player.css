@@ -300,6 +300,12 @@ svg {
   color: var(--v-suave);
 }
 
+.chip-v--demo {
+  border-color: rgba(255, 196, 84, 0.45);
+  background: rgba(255, 196, 84, 0.16);
+  color: #ffd894;
+}
+
 .chip-v--marca {
   border-color: rgba(164, 145, 255, 0.4);
   background: rgba(123, 92, 255, 0.2);

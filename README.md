@@ -28,6 +28,7 @@ serviço de terceiros para o front-end.
 13. [Segurança](#13-segurança)
 14. [Conteúdo de demonstração](#14-conteúdo-de-demonstração)
 15. [Solução de problemas](#15-solução-de-problemas)
+16. [API original (`origem/`)](#16-api-original-origem)
 
 ---
 
@@ -237,6 +238,18 @@ próprio, basta colocá-lo em `public/assets/art/`.
 `avisoMidia` é opcional e aparece na interface e no player: use-o para declarar a origem dos
 metadados e da mídia quando ela não é a obra original (ver §14).
 
+Cada resumo também traz `midia`, calculado a partir das URLs das fontes:
+
+| `midia` | Significado |
+| --- | --- |
+| `propria` | todas as fontes são suas (CDN/licença) — nada de demonstração |
+| `demonstracao` | todas as fontes são clipes de demonstração |
+| `mista` | parte das fontes é de demonstração |
+| `indisponivel` | o título não tem fonte nenhuma |
+
+O site e o player usam esse campo para mostrar o selo **DEMO** — quando você troca as fontes
+por conteúdo real, o selo desaparece sozinho. `/v1/estatisticas` traz a contagem por categoria.
+
 ### Identificação de conteúdo, temporada e episódio
 
 Todo nível tem identificação própria e estável:
@@ -406,6 +419,10 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example). As pr
 ├── server.js                  # entrada: sobe o servidor
 ├── api/index.js               # entrada serverless (Vercel): exporta o app
 ├── vercel.json                # função + includeFiles + rotas
+├── origem/                    # API original (Python) versionada como referência
+│   ├── kdkl-api/              # cópia sem alterações (não entra no runtime)
+│   ├── LEIA-ME.md             # proveniência, atualização e por que não roda aqui
+│   └── VERSAO.json            # versão, sha256 e data da importação
 ├── src/
 │   ├── app.js                 # middlewares, CORS, rotas, erros
 │   ├── config.js              # env, segredos, limites
@@ -431,7 +448,9 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example). As pr
 │       ├── js/                 # ui, landing, doc, status, demo, player
 │       ├── legendas/           # legendas de demonstração
 │       └── (vendor/, art/, data/) — gerados por scripts/build.js
-├── scripts/build.js            # fontes, artes, hls.js, endpoints.json
+├── scripts/
+│   ├── build.js                # fontes, artes, hls.js, endpoints.json
+│   └── origem.js               # importa/atualiza a API original em origem/
 └── test/                       # node:test (unidade + integração)
 ```
 
@@ -474,7 +493,26 @@ carrega `avisoMidia` justamente para deixar isso explícito na interface.
 
 **Antes de publicar**, substitua `src/data/catalog.json` pelo seu conteúdo — próprio, licenciado ou
 de domínio público, mantendo os `id`/`tmdbId` dos títulos que você tem direito de servir — e ajuste
-as origens autorizadas. O projeto não integra, não extrai e não
+as origens autorizadas.
+
+### Como tocar o conteúdo real
+
+1. Suba o arquivo (ou a playlist HLS) no seu CDN.
+2. Troque as `fontes` do título — e, no caso de série, as `fontes` de cada episódio — pela sua URL:
+
+   ```json
+   "fontes": [
+     { "id": "550-hls", "rotulo": "Principal", "qualidade": 1080, "audio": "original",
+       "tipo": "hls", "url": "https://cdn.seusite.com/filmes/550/master.m3u8", "legendas": [] }
+   ]
+   ```
+
+3. Remova `avisoMidia` do título e rode `npm run build`.
+4. Confira: `GET /v1/titulos/550` passa a devolver `"midia": "propria"`, o selo **DEMO** desaparece
+   do player e `/v1/estatisticas` deixa de contar o título como demonstração.
+
+O player não muda: ele só recebe as URLs pela sessão assinada. As fontes antigas de demonstração
+(Google Storage e mux.dev) são reconhecidas pelo host e é isso que liga o selo. O projeto não integra, não extrai e não
 contorna proteção de nenhum serviço de terceiros: ele apenas serve o catálogo que você cadastrar.
 
 ---
@@ -511,3 +549,31 @@ mostra o motivo do HLS.
 
 **Porta em uso.**
 `PORT=3001 npm start`.
+
+---
+
+## 16. API original (`origem/`)
+
+A API original do projeto (Python, quatro provedores, fusão por TMDB) fica versionada em
+[`origem/kdkl-api/`](origem/kdkl-api/) — cópia **sem alterações** — com o manifesto em
+[`origem/VERSAO.json`](origem/VERSAO.json) e as instruções em
+[`origem/LEIA-ME.md`](origem/LEIA-ME.md).
+
+Atualizar é um comando:
+
+```bash
+npm run origem:importar                        # KDKL-API*.zip mais novo em google_drive/
+npm run origem:importar -- caminho/do.zip      # zip específico
+```
+
+O script valida a estrutura, substitui `origem/kdkl-api/` por inteiro e regrava o manifesto com
+versão, sha256 e data.
+
+**Essa pasta não roda junto com o servidor.** O código Node em `src/` não importa nada dela, ela não
+entra no bundle do Vercel e não participa dos testes. É referência de contrato e histórico.
+
+Ela também **não é usada para reprodução**: os adaptadores em `fornecedores/` são clientes reversos
+de aplicativos de terceiros (o próprio código cita os APKs de origem). Ligá-los à API pública
+significaria servir filmes e séries sem licença, contra os termos desses serviços e o direito
+autoral. Por isso o playback daqui trabalha apenas com mídia de demonstração aberta ou com arquivos
+que você hospeda e tem direito de servir — ver §14.

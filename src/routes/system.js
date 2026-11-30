@@ -89,6 +89,13 @@ router.get(
           generos: catalog.generos(),
           anoMin: Math.min(...titulos.map((t) => t.ano)),
           anoMax: Math.max(...titulos.map((t) => t.ano)),
+          midia: titulos.reduce(
+            (acc, t) => {
+              acc[catalog.midiaDe(t)] = (acc[catalog.midiaDe(t)] || 0) + 1;
+              return acc;
+            },
+            { propria: 0, mista: 0, demonstracao: 0, indisponivel: 0 },
+          ),
         },
         biblioteca: {
           favoritos: Object.keys(dados.favoritos).length,

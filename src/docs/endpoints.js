@@ -236,10 +236,15 @@ const lista = [
           cartaz: '/assets/art/550-poster.svg',
           fundo: '/assets/art/550-fundo.svg',
           avisoMidia: 'Metadados do TMDB · mídia de demonstração (Creative Commons)',
+          midia: 'demonstracao',
           temporadas: [],
         },
       },
       { status: 404, descricao: 'Título inexistente.' },
+    ],
+    notas: [
+      '`midia` classifica as fontes: propria, demonstracao, mista ou indisponivel.',
+      'Ao trocar as fontes de demonstração pelas suas, `midia` vira "propria" e o selo DEMO sai do player.',
     ],
   }),
 

@@ -13,7 +13,20 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..');
+/**
+ * Raiz do projeto. `__dirname` funciona no servidor tradicional; em ambientes
+ * que empacotam o código (Vercel) ele pode deslocar, então testamos candidatos
+ * até achar a pasta que realmente contém o site.
+ */
+function acharRaiz() {
+  const candidatos = [path.resolve(__dirname, '..'), process.cwd()];
+  return (
+    candidatos.find((base) => fs.existsSync(path.join(base, 'public', 'index.html'))) ||
+    candidatos[0]
+  );
+}
+
+const ROOT = acharRaiz();
 
 /** Plataformas cujo disco raiz é somente leitura (Vercel, Lambda etc.). */
 const EM_SERVERLESS = Boolean(
@@ -38,7 +51,14 @@ try {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-const pkg = require(path.join(ROOT, 'package.json'));
+// `require` com caminho literal: o empacotador da Vercel (NFT) não rastreia
+// caminhos montados com `path.join`, e o `package.json` ficaria fora do bundle.
+let pkg = { version: '0.0.0' };
+try {
+  pkg = require('../package.json');
+} catch {
+  /* bundle sem package.json: segue com a versão neutra */
+}
 
 /** Lê um segredo persistente em `data/` ou gera um na primeira execução. */
 function secretFile(name, bytes = 32) {

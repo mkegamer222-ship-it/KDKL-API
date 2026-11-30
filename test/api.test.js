@@ -201,6 +201,30 @@ test('player: todas as referências locais de assets respondem 200', async () =>
   }
 });
 
+test('entrada serverless responde com e sem o prefixo /api', async () => {
+  const http = require('node:http');
+  const handler = require('../api/index');
+
+  const servidor = http.createServer(handler);
+  await new Promise((resolver) => servidor.listen(0, '127.0.0.1', resolver));
+  const { port } = servidor.address();
+
+  try {
+    const raiz = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(raiz.status, 200);
+
+    const documento = await fetch(`http://127.0.0.1:${port}/api/doc`);
+    assert.equal(documento.status, 200);
+
+    const meta = await fetch(`http://127.0.0.1:${port}/api/v1/meta`);
+    assert.equal(meta.status, 200);
+    const corpo = await meta.json();
+    assert.equal(corpo.marca, config.marca);
+  } finally {
+    await new Promise((resolver) => servidor.close(resolver));
+  }
+});
+
 test('progresso e favorito via token, com retomada em /v1/continuar', async () => {
   const cabecalhos = {
     'Content-Type': 'application/json',

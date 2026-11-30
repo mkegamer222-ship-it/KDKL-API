@@ -655,6 +655,16 @@
     $('#titulo').textContent = titulo.titulo;
     $('#sub').hidden = false;
     $('#chip-tipo').textContent = (titulo.tipo === 'serie' ? 'SÉRIE' : 'FILME') + (titulo.ano ? ` · ${titulo.ano}` : '');
+    const chipTmdb = $('#chip-tmdb');
+    if (titulo.tmdbId) {
+      chipTmdb.textContent = `TMDB ${titulo.tmdbId}`;
+      chipTmdb.hidden = false;
+    } else {
+      chipTmdb.hidden = true;
+    }
+    const aviso = $('#aviso-midia');
+    aviso.textContent = titulo.avisoMidia || '';
+    aviso.hidden = !titulo.avisoMidia;
     const sub = $('#sub');
     if (dados.episodio) {
       sub.title = `T${dados.episodio.temporada} E${dados.episodio.numero} · ${dados.episodio.titulo}`;

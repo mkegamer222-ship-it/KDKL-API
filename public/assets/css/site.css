@@ -679,6 +679,22 @@
   color: var(--text);
 }
 
+/* TMDB id discreto ao lado do nome */
+.chip__id {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: oklch(1 0 0 / 0.07);
+  font-family: var(--fonte-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.chip[aria-pressed='true'] .chip__id {
+  background: oklch(0.66 0.21 285 / 0.22);
+  color: var(--brand-claro);
+}
+
 .demo__palco {
   position: relative;
 }

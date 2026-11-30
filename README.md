@@ -188,21 +188,29 @@ atualiza sozinha.
 ## 5. Catálogo
 
 Fonte única: [`src/data/catalog.json`](src/data/catalog.json). Nada no código depende de provedores
-externos. Formato resumido:
+externos.
+
+**A chave é o TMDB id.** O `id` do título é o identificador numérico do TMDB escrito como texto
+(`"550"`, `"66732"`), e `tmdbId` repete o número para quem prefere tipagem forte. Toda rota que
+recebe `{id}` (`/v1/titulos/{id}`, `/v1/tocar/{id}`, `/v1/titulos/{id}/relacionados`) aceita esse
+valor; a busca textual também encontra pelo número (`/v1/busca?q=550`). Formato resumido:
 
 ```json
 {
-  "id": "meu-filme",
+  "id": "550",
+  "tmdbId": 550,
   "tipo": "filme",
-  "titulo": "Meu Filme",
-  "ano": 2025,
-  "duracao": 5400,
+  "titulo": "Clube da Luta",
+  "tituloOriginal": "Fight Club",
+  "ano": 1999,
+  "duracao": 139,
   "sinopse": "…",
-  "generos": ["Drama"],
-  "nota": 8.2,
+  "generos": ["Drama", "Suspense"],
+  "nota": 8.4,
   "destaque": true,
-  "cartaz": "/assets/art/meu-filme-poster.svg",
-  "fundo": "/assets/art/meu-filme-fundo.svg",
+  "avisoMidia": "Metadados do TMDB · mídia de demonstração (Creative Commons)",
+  "cartaz": "/assets/art/550-poster.svg",
+  "fundo": "/assets/art/550-fundo.svg",
   "fontes": [
     {
       "id": "fonte-1",
@@ -219,7 +227,11 @@ externos. Formato resumido:
 
 Para séries, troque `fontes` por `temporadas[]`, cada uma com `episodios[]`, e cada episódio com as
 suas próprias `fontes`. As artes dos títulos são geradas por `scripts/build.js` a partir de uma paleta
-determinística — se você fornecer um `cartaz`/`fundo` próprio, basta colocá-lo em `public/assets/art/`.
+determinística e recebem o nome do id (`550-poster.svg`) — se você fornecer um `cartaz`/`fundo`
+próprio, basta colocá-lo em `public/assets/art/`.
+
+`avisoMidia` é opcional e aparece na interface e no player: use-o para declarar a origem dos
+metadados e da mídia quando ela não é a obra original (ver §14).
 
 Áudios aceitos: `dublado`, `nacional`, `legendado`, `original`. Tipos de fonte: `mp4` e `hls`.
 
@@ -273,6 +285,10 @@ A interface foi desenhada para gerar o mínimo de tráfego de origem:
 - **Docs em JSON estático** (`/assets/data/endpoints.json`), gerado no build — a página de
   documentação não invoca a API para renderizar a referência.
 - **Fontes e hls.js auto-hospedados**: nenhuma requisição a CDNs de terceiros.
+- **Artefatos de build versionados** (`public/assets/{art,data,vendor}`): o deploy em modo
+  `builds` só empacota `api/index.js` + `public/**` e não roda etapa de build, então cartazes,
+  `endpoints.json` e `hls.min.js` precisam estar no repositório. Rode `npm run build` antes de
+  commitar mudanças no catálogo ou no CSS.
 - **Zero polling**: o painel de status carrega uma vez e atualiza por botão; o player grava progresso
   a cada 12 s, não em loop.
 - **Compressão** (gzip/brotli) em todas as respostas acima de 1 KB.
@@ -425,11 +441,18 @@ player, progresso e favoritos via token, ETag/304, limites e rotas administrativ
 
 ## 14. Conteúdo de demonstração
 
-O catálogo que acompanha o projeto usa filmes abertos da Blender Foundation (licença Creative
-Commons) e streams públicos de teste, apenas para que a interface funcione de ponta a ponta.
+O catálogo de demonstração é identificado pelo **TMDB id**: `550` (Clube da Luta, filme) e `66732`
+(Stranger Things, série) são os dois exemplos que a landing, o `/demo` e a documentação usam.
+
+Há uma distinção importante: **o TMDB fornece metadados, não arquivos de vídeo**. Por isso os campos
+de ficha (título, ano, sinopse, gêneros, nota) são uma referência ao TMDB preenchida à mão, enquanto
+as `fontes` de reprodução apontam para curtas abertos da Blender Foundation (licença Creative
+Commons) e streams públicos de teste — só para que o player funcione de ponta a ponta. Cada título
+carrega `avisoMidia` justamente para deixar isso explícito na interface.
 
 **Antes de publicar**, substitua `src/data/catalog.json` pelo seu conteúdo — próprio, licenciado ou
-de domínio público — e ajuste as origens autorizadas. O projeto não integra, não extrai e não
+de domínio público, mantendo os `id`/`tmdbId` dos títulos que você tem direito de servir — e ajuste
+as origens autorizadas. O projeto não integra, não extrai e não
 contorna proteção de nenhum serviço de terceiros: ele apenas serve o catálogo que você cadastrar.
 
 ---

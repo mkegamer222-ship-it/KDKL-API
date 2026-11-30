@@ -141,24 +141,28 @@ const lista = [
         exemplo: {
           itens: [
             {
-              id: 'sintel',
+              id: '550',
+              tmdbId: 550,
               tipo: 'filme',
-              titulo: 'Sintel',
-              ano: 2010,
-              generos: ['Animação', 'Fantasia', 'Drama'],
-              duracao: 888,
+              titulo: 'Clube da Luta',
+              ano: 1999,
+              generos: ['Drama', 'Suspense'],
+              duracao: 139,
               nota: 8.4,
-              cartaz: '/assets/art/sintel-poster.svg',
-              url: '/v1/titulos/sintel',
+              cartaz: '/assets/art/550-poster.svg',
+              url: '/v1/titulos/550',
             },
           ],
-          paginacao: { pagina: 1, limite: 12, total: 5, paginas: 1, proxima: null, anterior: null },
+          paginacao: { pagina: 1, limite: 12, total: 2, paginas: 1, proxima: null, anterior: null },
           meta: { nome: 'Catálogo de demonstração' },
         },
       },
       { status: 400, descricao: 'Tipo inválido.' },
     ],
-    notas: ['Respostas são cacheadas em CDN por 60 s e revalidadas por ETag.'],
+    notas: [
+      'Cada item sai com id, tmdbId e url — o id é o TMDB id do título.',
+      'Respostas são cacheadas em CDN por 60 s e revalidadas por ETag.',
+    ],
   }),
 
   ep({
@@ -182,15 +186,16 @@ const lista = [
         status: 200,
         descricao: 'Resultados ordenados por relevância, cada um com a nota obtida.',
         exemplo: {
-          consulta: 'dragao',
+          consulta: 'luta',
           itens: [
-            { id: 'sintel', titulo: 'Sintel', ano: 2010, relevancia: 12.4, url: '/v1/titulos/sintel' },
+            { id: '550', titulo: 'Clube da Luta', ano: 1999, relevancia: 12.4, url: '/v1/titulos/550' },
           ],
           paginacao: { pagina: 1, limite: 5, total: 1, paginas: 1, proxima: null, anterior: null },
         },
       },
     ],
     notas: [
+      'Também aceita o TMDB id: /v1/busca?q=550 devolve o título com essa identificação.',
       'A pontuação considera título, título original, gêneros, direção, estúdio e sinopse.',
       'Consultas com menos de 2 caracteres retornam 400 — evita varredura do catálogo inteiro.',
     ],
@@ -205,30 +210,31 @@ const lista = [
     resumo: 'Ficha completa, com temporadas e episódios quando for série.',
     escopos: ['read'],
     parametros: [
-      { nome: 'id', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Identificador do título (ex.: sintel).' },
+      { nome: 'id', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'TMDB id do título (ex.: 550 = filme, 66732 = série).' },
       { nome: 'temporada', tipo: 'integer', descricao: 'Seleciona um episódio específico da ficha.' },
       { nome: 'episodio', tipo: 'integer', descricao: 'Usado junto com temporada.' },
     ],
-    exemplo: { metodo: 'GET', caminho: '/v1/titulos/sintel', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    exemplo: { metodo: 'GET', caminho: '/v1/titulos/550', headers: { 'X-API-Key': '{{CHAVE}}' } },
     respostas: [
       {
         status: 200,
         descricao: 'Ficha do título.',
         exemplo: {
-          id: 'sintel',
+          id: '550',
+          tmdbId: 550,
           tipo: 'filme',
-          titulo: 'Sintel',
-          tituloOriginal: 'Sintel',
-          ano: 2010,
-          duracao: 888,
-          sinopse: 'Uma jovem solitária cruza um mundo hostil…',
-          generos: ['Animação', 'Fantasia', 'Drama'],
-          estudio: 'Blender Foundation',
-          direcao: 'Colin Levy',
-          classificacao: '10',
+          titulo: 'Clube da Luta',
+          tituloOriginal: 'Fight Club',
+          ano: 1999,
+          duracao: 139,
+          sinopse: 'Um funcionário insone e um vendedor de sabonetes criam um clube de luta que foge do controle.',
+          generos: ['Drama', 'Suspense'],
+          estudio: '20th Century Fox',
+          direcao: 'David Fincher',
+          classificacao: '16',
           nota: 8.4,
-          cartaz: '/assets/art/sintel-poster.svg',
-          fundo: '/assets/art/sintel-fundo.svg',
+          cartaz: '/assets/art/550-poster.svg',
+          fundo: '/assets/art/550-fundo.svg',
           temporadas: [],
         },
       },
@@ -248,8 +254,8 @@ const lista = [
       { nome: 'id', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Identificador do título.' },
       { nome: 'limite', tipo: 'integer', descricao: 'Quantidade de sugestões (1 a 20).', padrao: 6 },
     ],
-    exemplo: { metodo: 'GET', caminho: '/v1/titulos/sintel/relacionados', headers: { 'X-API-Key': '{{CHAVE}}' } },
-    respostas: [{ status: 200, descricao: 'Lista de títulos relacionados.', exemplo: { itens: [{ id: 'tears-of-steel', titulo: 'Tears of Steel', ano: 2012 }] } }],
+    exemplo: { metodo: 'GET', caminho: '/v1/titulos/550/relacionados', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [{ status: 200, descricao: 'Lista de títulos relacionados.', exemplo: { itens: [{ id: '66732', titulo: 'Stranger Things', ano: 2016 }] } }],
   }),
 
   ep({
@@ -262,7 +268,7 @@ const lista = [
     escopos: ['read'],
     parametros: [],
     exemplo: { metodo: 'GET', caminho: '/v1/generos', headers: { 'X-API-Key': '{{CHAVE}}' } },
-    respostas: [{ status: 200, descricao: 'Gêneros ordenados por quantidade.', exemplo: { itens: [{ nome: 'Animação', quantidade: 5 }, { nome: 'Ficção científica', quantidade: 2 }] } }],
+    respostas: [{ status: 200, descricao: 'Gêneros ordenados por quantidade.', exemplo: { itens: [{ nome: 'Drama', quantidade: 2 }, { nome: 'Ficção científica', quantidade: 1 }] } }],
   }),
 
   ep({
@@ -275,7 +281,7 @@ const lista = [
     escopos: ['read'],
     parametros: [],
     exemplo: { metodo: 'GET', caminho: '/v1/destaques', headers: { 'X-API-Key': '{{CHAVE}}' } },
-    respostas: [{ status: 200, descricao: 'Títulos marcados como destaque.', exemplo: { itens: [{ id: 'big-buck-bunny', titulo: 'Big Buck Bunny', ano: 2008, nota: 8.1 }] } }],
+    respostas: [{ status: 200, descricao: 'Títulos marcados como destaque.', exemplo: { itens: [{ id: '550', titulo: 'Clube da Luta', ano: 1999, nota: 8.4 }] } }],
   }),
 
   ep({
@@ -296,7 +302,7 @@ const lista = [
           marca: 'KDKL API',
           versao: '1.0.0',
           base: '{{BASE}}',
-          totais: { titulos: 5, filmes: 4, series: 1, generos: 9 },
+          totais: { titulos: 2, filmes: 1, series: 1, generos: 4 },
           embed: { iframeObrigatorio: true, ttlSegundos: 1800, caminho: '/embed/{token}' },
           autenticacao: { modoAberto: true, cabecalho: 'X-API-Key', escopos: ['read', 'play', 'library', 'admin'] },
         },
@@ -324,7 +330,7 @@ const lista = [
     ],
     exemplo: {
       metodo: 'GET',
-      caminho: '/v1/tocar/sintel',
+      caminho: '/v1/tocar/550',
       query: { origem: 'https://seusite.com' },
       headers: { 'X-API-Key': '{{CHAVE}}' },
     },
@@ -334,22 +340,22 @@ const lista = [
         descricao: 'Pacote com o embed assinado. Nenhuma URL de mídia é exposta.',
         exemplo: {
           sessao: {
-            token: 'v1.eyJ0Ijoic2ludGVsIi…​.8sJk2',
-            embed: '{{BASE}}/embed/v1.eyJ0Ijoic2ludGVsIi…​.8sJk2',
+            token: 'v1.eyJ0IjoiNTUwIi…​.8sJk2',
+            embed: '{{BASE}}/embed/v1.eyJ0IjoiNTUwIi…​.8sJk2',
             expiraEm: '2026-11-30T18:30:00.000Z',
             ttl: 1800,
             iframe: '<iframe src="{{BASE}}/embed/v1.…" width="1280" height="720" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>',
             proporcao: '16 / 9',
           },
-          titulo: { id: 'sintel', titulo: 'Sintel', ano: 2010 },
+          titulo: { id: '550', tmdbId: 550, titulo: 'Clube da Luta', ano: 1999 },
           episodio: null,
           reproducao: {
             servidores: [
-              { id: 'sintel-mp4', nome: 'Servidor Principal', qualidade: 720, audio: 'original', tipo: 'mp4', recomendado: true },
+              { id: '550-mp4', nome: 'Servidor Principal', qualidade: 720, audio: 'original', tipo: 'mp4', recomendado: true },
             ],
-            recomendado: 'sintel-mp4',
+            recomendado: '550-mp4',
             legendas: [{ idioma: 'en', rotulo: 'English' }],
-            duracao: 888,
+            duracao: 139,
             proximoEpisodio: null,
           },
           regras: { iframeObrigatorio: true, mensagem: 'Reproduza apenas dentro do iframe retornado em sessao.iframe.' },
@@ -384,11 +390,11 @@ const lista = [
         descricao: 'Sessão válida com as fontes já ordenadas pelas suas preferências.',
         exemplo: {
           sessao: { expiraEm: '2026-11-30T18:30:00.000Z', servidorInicial: null },
-          titulo: { id: 'sintel', titulo: 'Sintel', ano: 2010 },
+          titulo: { id: '550', tmdbId: 550, titulo: 'Clube da Luta', ano: 1999 },
           episodio: null,
           fontes: [
             {
-              id: 'sintel-mp4',
+              id: '550-mp4',
               qualidade: 720,
               audio: 'original',
               tipo: 'mp4',
@@ -397,7 +403,7 @@ const lista = [
             },
           ],
           preferencias: { qualidade: [1080, 720, 480], audio: ['dublado', 'nacional', 'legendado', 'original'], legendas: 'pt-BR', autoplay: true, velocidade: 1 },
-          progresso: { posicao: 214, duracao: 888, percentual: 24.1, concluido: false },
+          progresso: { posicao: 64, duracao: 139, percentual: 46, concluido: false },
           favorito: false,
           proximoEpisodio: null,
         },
@@ -427,12 +433,12 @@ const lista = [
       { nome: 'duracao', tipo: 'number', descricao: 'Duração total em segundos.' },
       { nome: 'concluido', tipo: 'boolean', descricao: 'Marca o título como concluído.' },
     ],
-    exemplo: { metodo: 'POST', caminho: '/v1/sessoes/{token}/progresso', corpo: { posicao: 214.6, duracao: 888 } },
+    exemplo: { metodo: 'POST', caminho: '/v1/sessoes/{token}/progresso', corpo: { posicao: 214.6, duracao: 139 } },
     respostas: [
       {
         status: 200,
         descricao: 'Progresso salvo.',
-        exemplo: { progresso: { tituloId: 'sintel', posicao: 214.6, duracao: 888, percentual: 24.2, concluido: false } },
+        exemplo: { progresso: { tituloId: '550', posicao: 214.6, duracao: 139, percentual: 24.2, concluido: false } },
       },
     ],
   }),
@@ -449,7 +455,7 @@ const lista = [
       { nome: 'token', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Token do embed.' },
     ],
     exemplo: { metodo: 'POST', caminho: '/v1/sessoes/{token}/favorito' },
-    respostas: [{ status: 200, descricao: 'Estado atual do favorito.', exemplo: { favorito: true, tituloId: 'sintel' } }],
+    respostas: [{ status: 200, descricao: 'Estado atual do favorito.', exemplo: { favorito: true, tituloId: '550' } }],
   }),
 
   // ------------------------------------------------------------ biblioteca
@@ -469,7 +475,7 @@ const lista = [
         descricao: 'Favoritos do mais recente ao mais antigo.',
         exemplo: {
           total: 1,
-          itens: [{ tituloId: 'sintel', titulo: 'Sintel', tipo: 'filme', ano: 2010, cartaz: '/assets/art/sintel-poster.svg', criadoEm: '2026-11-30T12:00:00.000Z' }],
+          itens: [{ tituloId: '550', titulo: 'Clube da Luta', tipo: 'filme', ano: 1999, cartaz: '/assets/art/550-poster.svg', criadoEm: '2026-11-30T12:00:00.000Z' }],
         },
       },
     ],
@@ -485,9 +491,9 @@ const lista = [
     escopos: ['library'],
     parametros: [],
     corpo: [{ nome: 'tituloId', tipo: 'string', obrigatorio: true, descricao: 'Identificador do título.' }],
-    exemplo: { metodo: 'POST', caminho: '/v1/favoritos', corpo: { tituloId: 'sintel' }, headers: { 'X-API-Key': '{{CHAVE}}' } },
+    exemplo: { metodo: 'POST', caminho: '/v1/favoritos', corpo: { tituloId: '550' }, headers: { 'X-API-Key': '{{CHAVE}}' } },
     respostas: [
-      { status: 201, descricao: 'Favorito criado.', exemplo: { favorito: true, item: { tituloId: 'sintel', criadoEm: '2026-11-30T12:00:00.000Z' } } },
+      { status: 201, descricao: 'Favorito criado.', exemplo: { favorito: true, item: { tituloId: '550', criadoEm: '2026-11-30T12:00:00.000Z' } } },
       { status: 404, descricao: 'Título inexistente.' },
     ],
   }),
@@ -501,8 +507,8 @@ const lista = [
     resumo: 'Remove um título da lista. A operação é idempotente na prática, mas retorna 404 se nada existir.',
     escopos: ['library'],
     parametros: [{ nome: 'tituloId', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Identificador do título.' }],
-    exemplo: { metodo: 'DELETE', caminho: '/v1/favoritos/sintel', headers: { 'X-API-Key': '{{CHAVE}}' } },
-    respostas: [{ status: 200, descricao: 'Favorito removido.', exemplo: { favorito: false, tituloId: 'sintel' } }],
+    exemplo: { metodo: 'DELETE', caminho: '/v1/favoritos/550', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [{ status: 200, descricao: 'Favorito removido.', exemplo: { favorito: false, tituloId: '550' } }],
   }),
 
   ep({
@@ -523,13 +529,13 @@ const lista = [
           total: 1,
           itens: [
             {
-              tituloId: 'sintel',
-              titulo: 'Sintel',
+              tituloId: '550',
+              titulo: 'Clube da Luta',
               posicao: 214.6,
-              duracao: 888,
+              duracao: 139,
               percentual: 24.2,
               restante: 673,
-              embed: '/v1/tocar/sintel',
+              embed: '/v1/tocar/550',
             },
           ],
         },
@@ -550,7 +556,7 @@ const lista = [
       { nome: 'tipo', tipo: 'string', descricao: 'Filtra por filme ou série.', valores: ['filme', 'serie'] },
     ],
     exemplo: { metodo: 'GET', caminho: '/v1/historico', headers: { 'X-API-Key': '{{CHAVE}}' } },
-    respostas: [{ status: 200, descricao: 'Histórico do mais recente ao mais antigo.', exemplo: { total: 2, itens: [{ tituloId: 'sintel', percentual: 100, concluido: true }] } }],
+    respostas: [{ status: 200, descricao: 'Histórico do mais recente ao mais antigo.', exemplo: { total: 2, itens: [{ tituloId: '550', percentual: 100, concluido: true }] } }],
   }),
 
   ep({
@@ -573,14 +579,14 @@ const lista = [
     exemplo: {
       metodo: 'POST',
       caminho: '/v1/progresso',
-      corpo: { tituloId: 'curtas-abertos', temporada: 1, episodio: 2, posicao: 300, duracao: 888 },
+      corpo: { tituloId: '66732', temporada: 1, episodio: 2, posicao: 300, duracao: 139 },
       headers: { 'X-API-Key': '{{CHAVE}}' },
     },
     respostas: [
       {
         status: 200,
         descricao: 'Progresso gravado, com percentual calculado.',
-        exemplo: { progresso: { tituloId: 'curtas-abertos', temporada: 1, episodio: 2, posicao: 300, percentual: 33.8, concluido: false } },
+        exemplo: { progresso: { tituloId: '66732', temporada: 1, episodio: 2, posicao: 300, percentual: 33.8, concluido: false } },
       },
       { status: 400, descricao: 'Campos obrigatórios ausentes ou inválidos.' },
     ],
@@ -596,8 +602,8 @@ const lista = [
     resumo: 'Apaga o progresso de um título, tirando-o de "continuar assistindo".',
     escopos: ['library'],
     parametros: [{ nome: 'tituloId', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Identificador do título.' }],
-    exemplo: { metodo: 'DELETE', caminho: '/v1/historico/sintel', headers: { 'X-API-Key': '{{CHAVE}}' } },
-    respostas: [{ status: 200, descricao: 'Progresso removido.', exemplo: { removido: true, tituloId: 'sintel' } }],
+    exemplo: { metodo: 'DELETE', caminho: '/v1/historico/550', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [{ status: 200, descricao: 'Progresso removido.', exemplo: { removido: true, tituloId: '550' } }],
   }),
 
   ep({

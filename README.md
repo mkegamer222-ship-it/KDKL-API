@@ -304,12 +304,37 @@ reescrever o host. Configure `DATA_DIR` num volume persistente e defina `API_KEY
 Pages) e a API em Node. Preencha `<meta name="kdkl-api">` nas páginas e libere a origem do site na
 lista de embeds.
 
+**Opção C — Vercel (serverless).** O repositório já vem pronto: `vercel.json` + `api/index.js`
+exportam o app Express como função e `includeFiles` leva `public/**` e `src/data/**` no bundle.
+Basta importar o repositório na Vercel — o comando de build (`npm run build`) gera fontes, artes,
+`hls.js` e `endpoints.json` antes do empacotamento.
+
+| Item | Valor |
+| --- | --- |
+| Build Command | `npm run build` (detectado) |
+| Output Directory | vazio (quem responde é a função) |
+| `EMBED_SECRET` | **recomendado**: segredo fixo para todos os embeds |
+| `ADMIN_TOKEN` | token de `/v1/admin/*` |
+| `NODE_ENV` | `production` |
+
+O que muda em serverless:
+
+- O disco é somente leitura. `data/` passa a viver em `/tmp/kdkl-api` automaticamente — favoritos,
+  progresso e a lista de origens são **por instância** e somem no cold start. Para persistir, use um
+  banco (ou rode na Opção A).
+- Sem `EMBED_SECRET`, o segredo de assinatura é derivado do `VERCEL_PROJECT_ID` para que o token
+  continue válido entre instâncias. Defina `EMBED_SECRET` em produção.
+- Os assets são servidos pela função, mas com `s-maxage`/`immutable` — a CDN da Vercel guarda a
+  resposta e a origem só é chamada no primeiro acesso de cada POP. Para transferência de origem
+  perto de zero, prefira a Opção B e deixe a API à parte.
+
 Checklist de produção:
 
 - [ ] `NODE_ENV=production`, `API_KEYS` definido, `ADMIN_TOKEN` forte
 - [ ] `ALLOW_ANY_ORIGIN=false` e somente as origens necessárias cadastradas
 - [ ] HTTPS no proxy e `PUBLIC_URL` correto
-- [ ] `DATA_DIR` em disco persistente (ou backup de `db.json`)
+- [ ] `DATA_DIR` em disco persistente (ou backup de `db.json`) — em Vercel, só `/tmp`
+- [ ] `EMBED_SECRET` fixo quando houver mais de uma instância
 - [ ] Catálogo próprio no lugar do catálogo de demonstração
 
 ---
@@ -340,6 +365,8 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example). As pr
 ```text
 .
 ├── server.js                  # entrada: sobe o servidor
+├── api/index.js               # entrada serverless (Vercel): exporta o app
+├── vercel.json                # função + includeFiles + rotas
 ├── src/
 │   ├── app.js                 # middlewares, CORS, rotas, erros
 │   ├── config.js              # env, segredos, limites
@@ -407,6 +434,11 @@ contorna proteção de nenhum serviço de terceiros: ele apenas serve o catálog
 ---
 
 ## 15. Solução de problemas
+
+**Na Vercel o deploy conclui, mas as páginas dão 404.** A Vercel só sobe a API se encontrarem a
+função `api/index.js` e o `vercel.json` (ambos versionados aqui). Sem eles, o projeto vira site
+estático de `public/` e rotas como `/doc`, `/v1/*` e `/embed/<token>` deixam de existir. Confira
+também se o *Output Directory* está vazio nas configurações do projeto.
 
 **O player mostra "só funciona em iframe".**
 Esperado ao abrir `/embed/<token>` direto. Use o iframe devolvido em `sessao.iframe`.

@@ -10,12 +10,33 @@
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+/** Plataformas cujo disco raiz é somente leitura (Vercel, Lambda etc.). */
+const EM_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY,
+);
+
+/**
+ * Onde ficam os dados de execução. Em serverless só existe `/tmp` gravável:
+ * o banco é efêmero por instância, o que é aceitável para demo e biblioteca
+ * local. Use `DATA_DIR` para apontar a um volume persistente.
+ */
+function resolverPastaDados() {
+  if (process.env.DATA_DIR) return path.resolve(process.env.DATA_DIR);
+  return EM_SERVERLESS ? path.join(os.tmpdir(), 'kdkl-api') : path.join(ROOT, 'data');
+}
+
+let DATA_DIR = resolverPastaDados();
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+} catch {
+  DATA_DIR = path.join(os.tmpdir(), 'kdkl-api');
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
 
 const pkg = require(path.join(ROOT, 'package.json'));
 
@@ -31,6 +52,20 @@ function secretFile(name, bytes = 32) {
   const novo = crypto.randomBytes(bytes).toString('base64url');
   fs.writeFileSync(file, `${novo}\n`, { mode: 0o600 });
   return novo;
+}
+
+/**
+ * Segredo estável entre instâncias serverless quando `EMBED_SECRET` não foi
+ * configurado (padrão recomendado em produção). Derivado do identificador do
+ * projeto para que o player continue válido em qualquer instância.
+ */
+function segredoDerivado() {
+  if (!process.env.VERCEL) return null;
+  const base = [process.env.VERCEL_PROJECT_ID, process.env.VERCEL_TEAM_ID, 'kdkl-api/embed']
+    .filter(Boolean)
+    .join(':');
+  if (!base) return null;
+  return crypto.createHash('sha256').update(base).digest('base64url');
 }
 
 function inteiro(valor, padrao) {
@@ -87,9 +122,13 @@ const config = {
   raiz: ROOT,
   pastaPublica: path.join(ROOT, 'public'),
   pastaDados: DATA_DIR,
+  serverless: EM_SERVERLESS,
+  dadosPersistentes: !EM_SERVERLESS || Boolean(process.env.DATA_DIR),
 
   /** Assinatura dos embeds (HMAC-SHA256). */
-  segredoSessao: secretFile('.segredo-sessao'),
+  segredoSessao:
+    process.env.EMBED_SECRET || (EM_SERVERLESS ? segredoDerivado() : null) || secretFile('.segredo-sessao'),
+  segredoDeAmbiente: Boolean(process.env.EMBED_SECRET),
   /** Token administrativo (cabeçalho `X-Admin-Token`). */
   tokenAdmin: process.env.ADMIN_TOKEN || secretFile('.token-admin', 24),
 

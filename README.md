@@ -305,7 +305,8 @@ Pages) e a API em Node. Preencha `<meta name="kdkl-api">` nas páginas e libere 
 lista de embeds.
 
 **Opção C — Vercel (serverless).** O repositório já vem pronto: `vercel.json` + `api/index.js`
-exportam o app Express como função e `includeFiles` leva `public/**` e `src/data/**` no bundle.
+exportam o app Express como função e `includeFiles: "public/**"` leva o site inteiro no bundle
+(o catálogo é empacotado pelo próprio `require`, sem depender de disco).
 Basta importar o repositório na Vercel — o comando de build (`npm run build`) gera fontes, artes,
 `hls.js` e `endpoints.json` antes do empacotamento.
 

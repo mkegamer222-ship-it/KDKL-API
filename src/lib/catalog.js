@@ -11,14 +11,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 const config = require('../config');
 
-const ARQUIVO_CATALOGO = path.join(__dirname, '..', 'data', 'catalog.json');
+/**
+ * `require` (em vez de `fs.readFileSync`) garante que o catálogo seja
+ * empacotado junto da função serverless — não existe disco do projeto em
+ * runtime na Vercel. O caminho alternativo cobre execuções exóticas.
+ */
+function lerCatalogo() {
+  try {
+    return require('../data/catalog.json');
+  } catch {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'catalog.json'), 'utf8'));
+  }
+}
+
+const CATALOGO = lerCatalogo();
 
 let bruto;
 let titulos;
 let porId;
 
 function carregar() {
-  bruto = JSON.parse(fs.readFileSync(ARQUIVO_CATALOGO, 'utf8'));
+  bruto = CATALOGO;
   titulos = bruto.titulos;
   porId = new Map(titulos.map((t) => [t.id, t]));
   return bruto;

@@ -48,7 +48,7 @@ router.get(
         },
         autenticacao: {
           modoAberto: config.modoAberto,
-          cabecalho: 'X-API-Key',
+          cabecalho: 'X-API-Key', // API SIMPLIFICADA: sem necessidade de token, mas mantido para compatibilidade
           escopos: config.escoposConhecidos,
         },
         documentacao: {
@@ -64,6 +64,7 @@ router.get(
 
 router.get(
   '/meta/endpoints',
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     jsonCacheavel(
       req,
@@ -82,7 +83,7 @@ router.get(
 
 router.get(
   '/catalogo',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const tipo = validarTipo(req.query.tipo);
     if (tipo?.erro) return res.status(400).json({ erro: { codigo: 'requisicao_invalida', mensagem: tipo.erro, status: 400 } });
@@ -106,7 +107,7 @@ router.get(
 
 router.get(
   '/busca',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const termo = String(req.query.q || '').trim();
     if (!termo || termo.length < 2) {
@@ -132,15 +133,16 @@ router.get(
     });
 
     jsonCacheavel(req, res, {
-      consulta: termo,
       ...dados,
+      meta: catalog.metadados(),
+      consulta: termo,
     });
   }),
 );
 
 router.get(
   '/generos',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     jsonCacheavel(req, res, { itens: catalog.generos() });
   }),
@@ -148,7 +150,7 @@ router.get(
 
 router.get(
   '/destaques',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     jsonCacheavel(req, res, { itens: catalog.destaques() });
   }),
@@ -156,7 +158,7 @@ router.get(
 
 router.get(
   '/titulos/:id',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const titulo = catalog.buscarPorId(req.params.id);
     if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
@@ -165,7 +167,7 @@ router.get(
 
     if (req.query.temporada && req.query.episodio) {
       const t = catalog.temporada(titulo, req.query.temporada);
-      const ep = t ? catalog.episodio(titulo, req.query.temporada, req.query.episodio) : null;
+      const ep = t ? catalog.episodio(titulo, req.query.temporada, req.episodio) : null;
       if (!ep) throw naoEncontrado('Episódio não encontrado.');
       detalhe.episodioSelecionado = catalog.fichaEpisodio(titulo, t, ep);
     }
@@ -180,7 +182,7 @@ router.get(
  */
 router.get(
   '/titulos/:id/temporadas',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const titulo = catalog.buscarPorId(req.params.id);
     if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
@@ -197,7 +199,7 @@ router.get(
 
 router.get(
   '/titulos/:id/temporadas/:temporada',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const titulo = catalog.buscarPorId(req.params.id);
     if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
@@ -215,15 +217,15 @@ router.get(
 
 router.get(
   '/titulos/:id/temporadas/:temporada/episodios/:episodio',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const titulo = catalog.buscarPorId(req.params.id);
     if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
     if (titulo.tipo !== 'serie') throw invalido('Este título não é uma série.', { id: titulo.id, tipo: titulo.tipo });
 
     const t = catalog.temporada(titulo, req.params.temporada);
-    const ep = t ? catalog.episodio(titulo, req.params.temporada, req.params.episodio) : null;
-    if (!ep) throw naoEncontrado('Episódio não encontrado.', { temporada: req.params.temporada, episodio: req.params.episodio });
+    const ep = t ? catalog.episodio(titulo, req.query.temporada, req.episodio) : null;
+    if (!ep) throw naoEncontrado('Episódio não encontrado.', { temporada: req.params.temporada, episodio: req.episodio });
 
     jsonCacheavel(req, res, {
       serie: catalog.resumo(titulo),
@@ -235,7 +237,7 @@ router.get(
 /** Ficha do episódio pelo identificador dele (`66732-t1e1`). */
 router.get(
   '/episodios/:episodioId',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const achado = catalog.buscarEpisodioPorId(req.params.episodioId);
     if (!achado) throw naoEncontrado('Episódio não encontrado.', { episodioId: req.params.episodioId });
@@ -249,7 +251,7 @@ router.get(
 
 router.get(
   '/titulos/:id/relacionados',
-  exigir('read'),
+  // API SIMPLIFICADA: sem necessidade de token
   rota((req, res) => {
     const titulo = catalog.buscarPorId(req.params.id);
     if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });

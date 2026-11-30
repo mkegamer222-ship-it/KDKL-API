@@ -19,6 +19,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Nunca deixe o processo morrer por uma exceção solta: em serverless isso vira
+// o 500 genérico da plataforma, sem nenhuma pista do motivo.
+process.on('uncaughtException', (erro) => {
+  console.error('[kdkl-api] exceção não tratada:', erro);
+});
+process.on('unhandledRejection', (erro) => {
+  console.error('[kdkl-api] promise rejeitada sem tratamento:', erro);
+});
+
 let app = null;
 let erroDeInicializacao = null;
 
@@ -56,14 +65,14 @@ if (process.env.VERCEL && !process.env.EMBED_SECRET) {
 }
 
 /** Remove o prefixo que a plataforma pode acrescentar ao reescrever a rota. */
+const PREFIXOS = ['/api/index.js', '/api/index', '/api'];
+
 function normalizarUrl(url) {
   if (!url || url === '/') return '/';
-  if (url === '/api' || url === '/api/') return '/';
-  if (url.startsWith('/api/index')) {
-    const resto = url.slice('/api/index'.length);
-    return resto.startsWith('/') ? resto : `/${resto}`;
+  for (const prefixo of PREFIXOS) {
+    if (url === prefixo || url === `${prefixo}/`) return '/';
+    if (url.startsWith(`${prefixo}/`)) return url.slice(prefixo.length) || '/';
   }
-  if (url.startsWith('/api/')) return url.slice('/api'.length);
   return url;
 }
 
@@ -84,18 +93,24 @@ function responderErro(res, erro) {
 }
 
 module.exports = function handler(req, res) {
-  if (!app) {
-    // Última tentativa: talvez o erro tenha sido transitório (ex.: /tmp).
-    try {
-      app = montar();
-    } catch (erro) {
-      erroDeInicializacao = erro;
-      console.error('[kdkl-api] nova falha ao montar o app:', erro);
+  try {
+    if (!app) {
+      // Última tentativa: talvez o erro tenha sido transitório (ex.: /tmp).
+      try {
+        app = montar();
+      } catch (erro) {
+        erroDeInicializacao = erro;
+        console.error('[kdkl-api] nova falha ao montar o app:', erro);
+      }
     }
+
+    if (!app) return responderErro(res, erroDeInicializacao);
+
+    req.url = normalizarUrl(req.url);
+    return app(req, res);
+  } catch (erro) {
+    console.error('[kdkl-api] falha ao atender a requisição:', erro);
+    if (!res.headersSent) return responderErro(res, erro);
+    return res.end();
   }
-
-  if (!app) return responderErro(res, erroDeInicializacao);
-
-  req.url = normalizarUrl(req.url);
-  return app(req, res);
 };

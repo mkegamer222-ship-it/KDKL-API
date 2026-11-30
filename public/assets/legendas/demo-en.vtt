@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+This is the API's own player, running inside a signed iframe.
+
+00:00:06.500 --> 00:00:13.000
+Subtitles are delivered with the session and served from the same origin.
+
+00:00:13.500 --> 00:00:20.000
+Progress is saved automatically using only the embed token.
+
+00:00:20.500 --> 00:00:27.000
+Use space, arrow keys, M to mute and F for fullscreen.

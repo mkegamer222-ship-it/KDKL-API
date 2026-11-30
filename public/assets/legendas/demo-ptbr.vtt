@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Este é o player da própria API, rodando dentro de um iframe assinado.
+
+00:00:06.500 --> 00:00:13.000
+As legendas chegam junto com a sessão e são servidas pela mesma origem.
+
+00:00:13.500 --> 00:00:20.000
+O progresso é salvo automaticamente usando apenas o token do embed.
+
+00:00:20.500 --> 00:00:27.000
+Use as teclas espaço, setas, M para mudo e F para tela cheia.

@@ -1,1 +1,430 @@
-# KDKL-API
+# KDKL API
+
+API de catálogo e reprodução com **player próprio**, **embeds assinados** e **iframe obrigatório**.
+Roda em Node.js puro (Express) e entrega, de uma só vez: site institucional, documentação gerada do
+código, especificação OpenAPI, painel de status e um player completo — sem nenhuma dependência de
+serviço de terceiros para o front-end.
+
+> **Reprodução só por embed.** As respostas públicas nunca contêm endereços de mídia. Quem embute
+> recebe um token HMAC de vida curta (`/embed/<token>`); apenas o documento do player, servido na
+> origem da API, recebe as URLs reais — e somente depois de passar por quatro verificações.
+
+---
+
+## Sumário
+
+1. [O que está pronto](#1-o-que-está-pronto)
+2. [Requisitos e instalação](#2-requisitos-e-instalação)
+3. [Como funciona a reprodução](#3-como-funciona-a-reprodução)
+4. [Endpoints](#4-endpoints)
+5. [Catálogo](#5-catálogo)
+6. [Autenticação e escopos](#6-autenticação-e-escopos)
+7. [Biblioteca por credencial](#7-biblioteca-por-credencial)
+8. [Cache, ETag e transferência de origem](#8-cache-etag-e-transferência-de-origem)
+9. [Deploy](#9-deploy)
+10. [Configuração](#10-configuração)
+11. [Estrutura do projeto](#11-estrutura-do-projeto)
+12. [Testes](#12-testes)
+13. [Segurança](#13-segurança)
+14. [Conteúdo de demonstração](#14-conteúdo-de-demonstração)
+15. [Solução de problemas](#15-solução-de-problemas)
+
+---
+
+## 1. O que está pronto
+
+**API**
+
+- Catálogo paginado com filtros, ordenação e busca com pontuação (título, sinopse, gêneros, direção,
+  estúdio, ano), tolerante a acentos.
+- Fichas completas, com temporadas e episódios para séries.
+- Emissão de reprodução por título/episódio, com servidores ranqueados por preferência
+  (qualidade → áudio → legenda) e sem expor URLs de mídia.
+- Tokens de embed assinados com HMAC-SHA256, validade configurável, vínculo com a origem e com a
+  credencial que os emitiu.
+- Biblioteca por credencial: favoritos, histórico, "continuar assistindo" e preferências.
+- Progresso gravado pelo próprio player, autenticado apenas pelo token.
+- Administração de origens autorizadas a embutir.
+- Saúde, estatísticas, índice de endpoints e OpenAPI 3.1.
+- Erros padronizados, limites de requisição com cabeçalhos `RateLimit-*`, ETag e cache de borda.
+
+**Site**
+
+- Landing com demo real embutida, explorador de endpoints alimentado pelo próprio registro da API.
+- Documentação com busca `Ctrl K`, abas de código (cURL, Node.js, Python), respostas expansíveis e
+  botão "executar nesta instância" para leituras `GET`.
+- Painel de status com leitura única (sem polling).
+- Tema claro/escuro com preferência do sistema, tipografia variável auto-hospedada, animações
+  discretas e foco visível.
+
+**Player** (documento servido por `/embed/<token>`)
+
+- HLS (via hls.js local) e MP4, com seleção de qualidade e failover automático entre servidores.
+- Legendas, velocidade, volume, PiP, tela cheia, retomada da posição, próximo episódio com contagem.
+- Atalhos de teclado, gestos no mobile, Media Session e Screen Wake Lock.
+- Salvamento de progresso a cada 12 s, ao pausar, ao trocar de aba e ao fechar (sendBeacon).
+
+---
+
+## 2. Requisitos e instalação
+
+Node.js **20 ou superior**.
+
+```bash
+npm install     # instala e já roda o build (fontes, artes, endpoints.json, hls.js)
+npm start       # sobe em http://localhost:3000
+npm run dev     # com recarga automática
+npm test        # testes de unidade e de integração
+```
+
+Na primeira execução, a API cria a pasta `data/` com `db.json` (favoritos, progresso, origens,
+preferências) e os segredos locais. O token administrativo é impresso no terminal e salvo em
+`data/.token-admin` — use-o no cabeçalho `X-Admin-Token`.
+
+Páginas disponíveis:
+
+| Endereço | Conteúdo |
+| --- | --- |
+| `/` | landing com demo embutida |
+| `/doc` | documentação completa (só endpoints desta instância) |
+| `/demo` | player em tela cheia com troca de títulos |
+| `/status` | saúde, uptime e uso |
+| `/openapi.json` | especificação OpenAPI 3.1 |
+| `/embed/<token>` | player (bloqueado fora de iframe) |
+
+---
+
+## 3. Como funciona a reprodução
+
+```text
+navegador do visitante                seu servidor                    API KDKL
+        │                                   │                              │
+        │  abre a página                    │                              │
+        ├──────────────────────────────────▶│  GET /v1/tocar/{id}          │
+        │                                   ├─────────────────────────────▶│
+        │                                   │◀──── sessao.iframe + token ──┤
+        │◀──── HTML com <iframe src=…> ─────┤                              │
+        │                                                                  │
+        │  GET /embed/<token>  (Sec-Fetch-Dest: iframe, Referer: seu site) │
+        ├─────────────────────────────────────────────────────────────────▶│
+        │◀──────────── documento do player (mesma origem da API) ──────────┤
+        │                                                                  │
+        │  GET /v1/sessoes/<token>   ← só aqui as URLs de mídia aparecem   │
+        ├─────────────────────────────────────────────────────────────────▶│
+        │◀──────────── fontes, legendas, progresso, favorito ──────────────┤
+```
+
+Quatro verificações independentes protegem o player:
+
+1. **Contexto de navegação** — o documento do player só é servido com `Sec-Fetch-Dest: iframe`.
+   Abrir o endereço na barra do navegador retorna `403 iframe_obrigatorio`. Para a leitura da sessão
+   (`GET /v1/sessoes/<token>`) também vale o `fetch` feito **de dentro do player**
+   (`Sec-Fetch-Dest: empty` + `Sec-Fetch-Site: same-origin`); chamadas de outro site, de um cliente
+   HTTP sem cabeçalhos `Sec-Fetch-*` ou de uma aba comum são recusadas.
+2. **Origem** — o `Referer` precisa estar na lista de origens autorizadas (a própria origem da API é
+   aceita para a demo). Sem `Referer`, a resposta é `403 origem_ausente`.
+3. **Assinatura** — token `v1.<payload>.<hmac>`; qualquer edição invalida a assinatura.
+4. **Validade** — token expirado responde `410 token_expirado`.
+
+Além disso, o documento do player envia `Content-Security-Policy: frame-ancestors …` apenas com as
+origens cadastradas, e o JavaScript confere `window.top === window.self` como defesa extra.
+
+Para autorizar um site:
+
+```bash
+curl -X POST http://localhost:3000/v1/admin/origens \
+  -H "X-Admin-Token: $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"origem":"https://seu-site.com","rotulo":"Site principal"}'
+```
+
+Curingas de subdomínio são aceitos: `https://*.seu-site.com`.
+
+Remover uma origem bloqueia na hora **novos** embeds dela; os tokens já emitidos continuam válidos
+até expirarem (a origem vai assinada dentro do token, por isso o player não precisa consultar a lista
+a cada play). Para revogar tudo de imediato, troque o segredo da sessão (`DATA_DIR/.segredo-sessao`)
+e reinicie.
+
+---
+
+## 4. Endpoints
+
+Tudo sob `/v1`, com a mesma base derivada do host da requisição.
+
+| Método | Rota | Para que serve |
+| --- | --- | --- |
+| GET | `/v1/meta` | versão, totais, regras de embed |
+| GET | `/v1/catalogo` | lista paginada com filtros |
+| GET | `/v1/busca?q=` | busca com relevância |
+| GET | `/v1/titulos/{id}` | ficha completa (com temporadas) |
+| GET | `/v1/titulos/{id}/relacionados` | sugestões |
+| GET | `/v1/generos` | gêneros e contagens |
+| GET | `/v1/destaques` | vitrine editorial |
+| GET | `/v1/tocar/{id}` | **emite o embed assinado** |
+| GET | `/v1/sessoes/{token}` | dados da sessão (uso interno do player) |
+| POST | `/v1/sessoes/{token}/progresso` | progresso autenticado pelo token |
+| POST | `/v1/sessoes/{token}/favorito` | alterna favorito pelo token |
+| GET | `/v1/favoritos` | lista de favoritos |
+| POST | `/v1/favoritos` | adiciona favorito |
+| DELETE | `/v1/favoritos/{tituloId}` | remove favorito |
+| GET | `/v1/continuar` | retomada com percentual e restante |
+| GET | `/v1/historico` | histórico completo |
+| POST | `/v1/progresso` | progresso pela sua integração |
+| DELETE | `/v1/historico/{tituloId}` | apaga progresso |
+| GET/PUT | `/v1/preferencias` | prioridade de qualidade, áudio e legenda |
+| POST | `/v1/preferencias/redefinir` | volta ao padrão |
+| GET | `/v1/saude` | saúde da instância |
+| GET | `/v1/estatisticas` | números do catálogo e da biblioteca |
+| GET | `/v1/meta/endpoints` | índice da documentação em JSON |
+| GET | `/openapi.json` | OpenAPI 3.1 |
+| GET/POST/DELETE | `/v1/admin/origens` | origens que podem embutir |
+
+A lista canônica fica em [`src/docs/endpoints.js`](src/docs/endpoints.js): é dela que saem a página
+`/doc`, o JSON de índice e o OpenAPI. Adicionar uma rota é adicionar um objeto — a documentação se
+atualiza sozinha.
+
+---
+
+## 5. Catálogo
+
+Fonte única: [`src/data/catalog.json`](src/data/catalog.json). Nada no código depende de provedores
+externos. Formato resumido:
+
+```json
+{
+  "id": "meu-filme",
+  "tipo": "filme",
+  "titulo": "Meu Filme",
+  "ano": 2025,
+  "duracao": 5400,
+  "sinopse": "…",
+  "generos": ["Drama"],
+  "nota": 8.2,
+  "destaque": true,
+  "cartaz": "/assets/art/meu-filme-poster.svg",
+  "fundo": "/assets/art/meu-filme-fundo.svg",
+  "fontes": [
+    {
+      "id": "fonte-1",
+      "rotulo": "Principal",
+      "qualidade": 1080,
+      "audio": "dublado",
+      "tipo": "hls",
+      "url": "https://seu-cdn/master.m3u8",
+      "legendas": [{ "idioma": "pt-BR", "rotulo": "Português", "url": "/assets/legendas/filme.vtt" }]
+    }
+  ]
+}
+```
+
+Para séries, troque `fontes` por `temporadas[]`, cada uma com `episodios[]`, e cada episódio com as
+suas próprias `fontes`. As artes dos títulos são geradas por `scripts/build.js` a partir de uma paleta
+determinística — se você fornecer um `cartaz`/`fundo` próprio, basta colocá-lo em `public/assets/art/`.
+
+Áudios aceitos: `dublado`, `nacional`, `legendado`, `original`. Tipos de fonte: `mp4` e `hls`.
+
+---
+
+## 6. Autenticação e escopos
+
+| Escopo | Libera |
+| --- | --- |
+| `read` | catálogo, busca, fichas, gêneros, destaques |
+| `play` | `/v1/tocar/*` (emissão de embed) |
+| `library` | favoritos, progresso, histórico, preferências |
+| `admin` | rotas `/v1/admin/*` (usa `X-Admin-Token`, não a chave pública) |
+
+```bash
+API_KEYS="chave-site:read,play,library;chave-interna:*" npm start
+```
+
+Sem `API_KEYS`, a instância roda em **modo aberto**: útil para desenvolvimento e para as demos das
+páginas `/`, `/demo` e `/doc` (elas emitem o embed pelo navegador). Em produção com chaves, gere o
+embed no seu backend — a demo do site deixa de funcionar, e isso é o comportamento esperado.
+
+A credencial identifica a biblioteca. Sem chave, o agrupamento usa o cabeçalho `X-Sessao` (ou o IP).
+
+---
+
+## 7. Biblioteca por credencial
+
+Cada chave tem favoritos, histórico e preferências isolados. O player grava progresso usando o
+token da sessão, então ele não precisa conhecer a sua chave de API:
+
+```http
+POST /v1/sessoes/v1.eyJ0Ijoic2ludGVsIi…/progresso
+Content-Type: application/json
+
+{ "posicao": 214.6, "duracao": 888 }
+```
+
+Acima de 92% o título é marcado como concluído e sai de `/v1/continuar`. O histórico é podado
+automaticamente (`MAX_HISTORICO`, padrão 400 registros).
+
+---
+
+## 8. Cache, ETag e transferência de origem
+
+A interface foi desenhada para gerar o mínimo de tráfego de origem:
+
+- **HTML e assets estáticos** com `Cache-Control` público e `stale-while-revalidate`; assets com
+  `?v=` são servidos como `immutable` por um ano.
+- **Leituras da API** com `ETag` + 304 sem corpo. O cliente que revalida não baixa nada de novo.
+- **Docs em JSON estático** (`/assets/data/endpoints.json`), gerado no build — a página de
+  documentação não invoca a API para renderizar a referência.
+- **Fontes e hls.js auto-hospedados**: nenhuma requisição a CDNs de terceiros.
+- **Zero polling**: o painel de status carrega uma vez e atualiza por botão; o player grava progresso
+  a cada 12 s, não em loop.
+- **Compressão** (gzip/brotli) em todas as respostas acima de 1 KB.
+
+### Sobre "Fast Origin Transfer" na Vercel
+
+Fast Origin Transfer é o tráfego entre a função (origem) e a borda. Para não gerá-lo:
+
+1. **Sirva o site como estático.** O conteúdo de `public/` não precisa de função: HTML, CSS, JS,
+   artes, fontes e o `endpoints.json` são arquivos prontos. Na Vercel, um projeto estático apontando
+   para `public/` é servido direto pelo CDN, sem invocar função.
+2. **Mantenha a API num host Node** (VPS, Render, Railway, Fly, Cloud Run) e conecte o site estático
+   a ela por `<meta name="kdkl-api" content="https://api.seu-dominio.com">`. Todos os `fetch` do
+   front-end já respeitam essa meta.
+3. Se a API for serverless, o cache de borda configurado (`s-maxage` + `stale-while-revalidate`) e o
+   `ETag`/304 evitam rebaixar o mesmo JSON para a origem a cada visita.
+4. Cadastre a origem do site estático em `POST /v1/admin/origens` — o iframe do player vive no
+   domínio da API e precisa dessa autorização.
+
+---
+
+## 9. Deploy
+
+**Opção A — um processo só (mais simples).** `npm start` atrás de um proxy com HTTPS. A base pública
+é detectada automaticamente (`X-Forwarded-Host` / `X-Forwarded-Proto`); use `PUBLIC_URL` se o proxy
+reescrever o host. Configure `DATA_DIR` num volume persistente e defina `API_KEYS` e `ADMIN_TOKEN`.
+
+**Opção B — site estático + API separada.** Hospede `public/` num CDN (Vercel, Netlify, Cloudflare
+Pages) e a API em Node. Preencha `<meta name="kdkl-api">` nas páginas e libere a origem do site na
+lista de embeds.
+
+Checklist de produção:
+
+- [ ] `NODE_ENV=production`, `API_KEYS` definido, `ADMIN_TOKEN` forte
+- [ ] `ALLOW_ANY_ORIGIN=false` e somente as origens necessárias cadastradas
+- [ ] HTTPS no proxy e `PUBLIC_URL` correto
+- [ ] `DATA_DIR` em disco persistente (ou backup de `db.json`)
+- [ ] Catálogo próprio no lugar do catálogo de demonstração
+
+---
+
+## 10. Configuração
+
+Todas as variáveis estão documentadas em [`.env.example`](.env.example). As principais:
+
+| Variável | Padrão | Função |
+| --- | --- | --- |
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | escuta do servidor |
+| `PUBLIC_URL` | — | força a base pública das URLs |
+| `API_KEYS` | vazio (aberto) | chaves e escopos |
+| `ADMIN_TOKEN` | gerado | token de `/v1/admin/*` |
+| `EMBED_TTL` | `1800` | validade do embed (s) |
+| `EMBED_STRICT` | `true` | exige iframe |
+| `EMBED_ALLOW_HEADERLESS` | `false` | aceita requisições sem `Sec-Fetch-*` (só depuração) |
+| `ALLOW_ANY_ORIGIN` | `false` | libera qualquer origem (dev) |
+| `RL_GERAL` / `RL_REPRODUCAO` | `240` / `90` | limite por minuto |
+| `CACHE_CATALOGO` | `60` | `s-maxage` das leituras |
+| `MAX_HISTORICO` | `400` | retenção de progresso |
+| `BRAND_NAME` | `KDKL API` | nome exibido pela API |
+
+---
+
+## 11. Estrutura do projeto
+
+```text
+.
+├── server.js                  # entrada: sobe o servidor
+├── src/
+│   ├── app.js                 # middlewares, CORS, rotas, erros
+│   ├── config.js              # env, segredos, limites
+│   ├── data/catalog.json      # catálogo (fonte única)
+│   ├── docs/
+│   │   ├── endpoints.js       # registro que gera doc, índice e OpenAPI
+│   │   └── openapi.js         # conversor OpenAPI 3.1
+│   ├── lib/
+│   │   ├── auth.js            # chaves, escopos, admin
+│   │   ├── catalog.js         # busca, filtros, paginação
+│   │   ├── embedguard.js      # regras de iframe/origem/CSP
+│   │   ├── playback.js        # ranking de fontes, sessão, embed
+│   │   ├── library.js         # favoritos, progresso, preferências
+│   │   ├── origins.js         # allowlist com curingas
+│   │   ├── tokens.js          # HMAC dos embeds
+│   │   └── …                  # store, cache, http, ratelimit
+│   └── routes/                # catálogo, reprodução, biblioteca, sistema, admin, embed, site
+├── public/
+│   ├── index.html · doc.html · status.html · demo.html · 404.html
+│   ├── player/index.html       # documento do player
+│   └── assets/
+│       ├── css/                # base, site, doc, player
+│       ├── js/                 # ui, landing, doc, status, demo, player
+│       ├── legendas/           # legendas de demonstração
+│       └── (vendor/, art/, data/) — gerados por scripts/build.js
+├── scripts/build.js            # fontes, artes, hls.js, endpoints.json
+└── test/                       # node:test (unidade + integração)
+```
+
+---
+
+## 12. Testes
+
+```bash
+npm test
+```
+
+Cobrem: assinatura/expiração de tokens, normalização de origens, ordenação de fontes, busca,
+sanitização de `/v1/tocar` (nenhuma URL de mídia), bloqueio de embed fora de iframe, sessão do
+player, progresso e favoritos via token, ETag/304, limites e rotas administrativas.
+
+---
+
+## 13. Segurança
+
+- Chaves e token administrativo são comparados com `timingSafeEqual`.
+- O payload do token é público por design — a assinatura é o que vale. Não coloque segredo nele.
+- Toda resposta de embed é `private, no-store`.
+- CSP, `Referrer-Policy`, `X-Content-Type-Options` e `Permissions-Policy` em todas as páginas.
+- `frame-ancestors` do player é restrito à allowlist; as páginas do site não podem ser embutidas.
+- Corpo de requisição limitado a 128 KB; query strings são validadas por rota.
+- A allowlist aceita apenas origem (sem caminho, query ou fragmento) e normaliza o esquema.
+
+---
+
+## 14. Conteúdo de demonstração
+
+O catálogo que acompanha o projeto usa filmes abertos da Blender Foundation (licença Creative
+Commons) e streams públicos de teste, apenas para que a interface funcione de ponta a ponta.
+
+**Antes de publicar**, substitua `src/data/catalog.json` pelo seu conteúdo — próprio, licenciado ou
+de domínio público — e ajuste as origens autorizadas. O projeto não integra, não extrai e não
+contorna proteção de nenhum serviço de terceiros: ele apenas serve o catálogo que você cadastrar.
+
+---
+
+## 15. Solução de problemas
+
+**O player mostra "só funciona em iframe".**
+Esperado ao abrir `/embed/<token>` direto. Use o iframe devolvido em `sessao.iframe`.
+
+**"Origem não autorizada".**
+Cadastre o domínio com `POST /v1/admin/origens`. Em desenvolvimento, você pode usar
+`ALLOW_ANY_ORIGIN=true`.
+
+**A demo do site pede chave de API.**
+Com `API_KEYS` definido, a emissão de embed exige o escopo `play`. Gere o embed no seu backend e
+entregue apenas o `sessao.iframe` para a página.
+
+**Token expirado (410).**
+Gere um novo embed: cada carregamento de página deve pedir um token novo (`EMBED_TTL`).
+
+**Vídeo não carrega.**
+A fonte pode exigir CORS ou estar fora do ar. O player troca de servidor automaticamente; o console
+mostra o motivo do HLS.
+
+**Porta em uso.**
+`PORT=3001 npm start`.

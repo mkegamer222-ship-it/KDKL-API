@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Player · KDKL API</title>
+    <link rel="icon" href="/assets/art/marca.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/css/player.css?v=1" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.29-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14Z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></symbol>
+        <symbol id="i-voltar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></symbol>
+        <symbol id="i-avancar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9.5h3.2L12 5.4a.8.8 0 0 1 1.3.6v12a.8.8 0 0 1-1.3.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16.2 9a4.2 4.2 0 0 1 0 6M18.8 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+        <symbol id="i-volume-baixo" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9.5h3.2L12 5.4a.8.8 0 0 1 1.3.6v12a.8.8 0 0 1-1.3.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16.2 9.4a3.8 3.8 0 0 1 0 5.2"/></symbol>
+        <symbol id="i-mudo" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9.5h3.2L12 5.4a.8.8 0 0 1 1.3.6v12a.8.8 0 0 1-1.3.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m16.5 9.5 5 5m0-5-5 5"/></symbol>
+        <symbol id="i-legenda" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="M6.5 11.2h5v1.6h-5zM13 11.2h4.6v1.6H13zM6.5 14.4h9.8V16H6.5z"/></symbol>
+        <symbol id="i-config" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M19.4 14.6a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H4.4a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V4.4a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.5 1Z"/></symbol>
+        <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11.5" y="11.5" width="8" height="6.5" rx="1.6" fill="currentColor"/></symbol>
+        <symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol>
+        <symbol id="i-full-sair" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M9 4v3.5A1.5 1.5 0 0 1 7.5 9H4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M15 20v-3.5a1.5 1.5 0 0 1 1.5-1.5H20M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20"/></symbol>
+        <symbol id="i-coracao" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3C19.5 15.4 12 20 12 20Z"/></symbol>
+        <symbol id="i-coracao-cheio" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.3s-7.9-4.9-7.9-10A4.5 4.5 0 0 1 12 7.2a4.5 4.5 0 0 1 7.9 3.1c0 5.1-7.9 10-7.9 10Z"/></symbol>
+        <symbol id="i-lista" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 6.5h10M4 12h10M4 17.5h6"/><path fill="currentColor" d="M17 5.5v12.2a1.4 1.4 0 0 1-2.1 1.2l-2.2-1.3 1.5-2.6 1.3.7V5.5z"/></symbol>
+        <symbol id="i-fechar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+        <symbol id="i-alerta" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 8v5M12 16.5v.2"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M10.3 4.3 2.8 17.3a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/></symbol>
+        <symbol id="i-seta" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+      </defs>
+    </svg>
+
+    <div class="player" id="player" data-ativo="1">
+      <div class="player__poster" id="poster" aria-hidden="true"></div>
+      <video id="video" playsinline preload="metadata"></video>
+      <div class="player__vinheta" aria-hidden="true"></div>
+
+      <header class="barra-topo" id="topo">
+        <span class="barra-topo__marca">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8b6bff" />
+                <stop offset="0.55" stop-color="#6d4bff" />
+                <stop offset="1" stop-color="#2ee6c5" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="#0b0916" />
+            <path d="M18 18 L32 46 L46 18 L40 18 L32 34.5 L24 18 Z" fill="url(#mg)" />
+          </svg>
+          <span>kdkl<b>api</b></span>
+        </span>
+        <div class="barra-topo__info">
+          <span class="barra-topo__titulo" id="titulo">Carregando…</span>
+          <span class="barra-topo__sub" id="sub" hidden>
+            <span class="chip-v" id="chip-tipo">FILME</span>
+            <span class="chip-v" id="chip-servidor">—</span>
+            <span class="chip-v" id="chip-qualidade" hidden>—</span>
+          </span>
+        </div>
+        <div class="barra-topo__acoes">
+          <button class="botao-v" id="btn-lista" aria-label="Lista de episódios" hidden>
+            <svg><use href="#i-lista" /></svg>
+          </button>
+          <button class="botao-v" id="btn-favorito" aria-label="Adicionar aos favoritos" aria-pressed="false">
+            <svg><use href="#i-coracao" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="player__inicio" id="inicio" hidden>
+        <button class="botao-play-grande" id="btn-grande" aria-label="Reproduzir">
+          <svg><use href="#i-play" /></svg>
+        </button>
+        <div class="player__retomar" id="retomar" hidden></div>
+      </div>
+
+      <div class="carregando" id="carregando"><div class="carregando__anel"></div></div>
+
+      <div class="faixa-pulo" data-lado="esquerda" id="pulo-esq"><span>−10s</span></div>
+      <div class="faixa-pulo" data-lado="direita" id="pulo-dir"><span>+10s</span></div>
+
+      <div class="controles" id="controles">
+        <div
+          class="progresso"
+          id="progresso"
+          role="slider"
+          tabindex="0"
+          aria-label="Progresso da reprodução"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div class="progresso__trilho">
+            <div class="progresso__buffer" id="buffer"></div>
+            <div class="progresso__visto" id="visto"></div>
+            <div class="progresso__atual" id="atual"></div>
+            <div class="progresso__pino" id="pino"></div>
+          </div>
+          <div class="progresso__dica" id="dica">0:00</div>
+        </div>
+        <div class="botoes">
+          <button class="botao-v" id="btn-play" aria-label="Reproduzir">
+            <svg><use id="icone-play" href="#i-play" /></svg>
+          </button>
+          <button class="botao-v botao-v--pular" id="btn-voltar" aria-label="Voltar 10 segundos">
+            <svg><use href="#i-voltar" /></svg><span>10</span>
+          </button>
+          <button class="botao-v botao-v--pular" id="btn-avancar" aria-label="Avançar 10 segundos">
+            <svg><use href="#i-avancar" /></svg><span>10</span>
+          </button>
+          <div class="botoes__tempo">
+            <b id="tempo-atual">0:00</b><i>/</i><span class="duracao" id="tempo-total">0:00</span>
+          </div>
+          <div class="botoes__espaco"></div>
+          <div class="volume">
+            <button class="botao-v" id="btn-mudo" aria-label="Silenciar">
+              <svg><use id="icone-volume" href="#i-volume" /></svg>
+            </button>
+            <div class="volume__trilho" id="volume-trilho" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div class="volume__nivel" id="volume-nivel"></div>
+            </div>
+          </div>
+          <button class="botao-v" id="btn-legenda" aria-label="Legendas" aria-pressed="false">
+            <svg><use href="#i-legenda" /></svg>
+          </button>
+          <button class="botao-v" id="btn-config" aria-label="Configurações" aria-expanded="false">
+            <svg><use href="#i-config" /></svg>
+          </button>
+          <button class="botao-v botao-v--esconder" id="btn-pip" aria-label="Picture-in-picture" hidden>
+            <svg><use href="#i-pip" /></svg>
+          </button>
+          <button class="botao-v" id="btn-full" aria-label="Tela cheia">
+            <svg><use id="icone-full" href="#i-full" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu" id="menu" role="menu" aria-label="Configurações do player"></div>
+
+      <aside class="episodios" id="painel-episodios" aria-label="Episódios">
+        <div class="episodios__topo">
+          <h2>Episódios</h2>
+          <button class="botao-v" id="btn-fechar-episodios" aria-label="Fechar">
+            <svg><use href="#i-fechar" /></svg>
+          </button>
+        </div>
+        <div class="episodios__temporadas" id="temporadas"></div>
+        <div class="episodios__lista" id="lista-episodios"></div>
+      </aside>
+
+      <div class="proximo-ep" id="proximo"></div>
+
+      <div class="erro" id="erro" role="alertdialog" aria-modal="true">
+        <div class="erro__caixa">
+          <div class="erro__icone"><svg width="22" height="22"><use href="#i-alerta" /></svg></div>
+          <h2 id="erro-titulo">Não foi possível reproduzir</h2>
+          <p id="erro-texto">Tente novamente ou escolha outro servidor.</p>
+          <div class="erro__acoes">
+            <button class="principal" id="btn-tentar">Tentar novamente</button>
+            <button id="btn-trocar">Trocar servidor</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast-v" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="/assets/vendor/hls.min.js" defer></script>
+    <script src="/assets/js/player.js?v=1" defer></script>
+  </body>
+</html>

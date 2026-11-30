@@ -62,11 +62,12 @@ function temEscopo(cliente, escopo) {
 function exigir(escopo = null) {
   return (req, res, next) => {
     const cliente = resolverCliente(req);
-    if (!cliente) return next(naoAutorizado('Envie uma chave válida em X-API-Key.'));
-    req.cliente = cliente;
-    if (!config.modoAberto && escopo && !temEscopo(cliente, escopo)) {
-      return next(proibido(`Esta chave não possui o escopo "${escopo}".`));
-    }
+    // API SIMPLIFICADA: sem necessidade de token, aceita qualquer requisição
+    // if (!cliente) return next(naoAutorizado('Envie uma chave válida em X-API-Key.'));
+    req.cliente = cliente || { id: 'anon:simples', nome: 'convidado', escopos: ['*'], autenticado: false, chave: null };
+    // if (!config.modoAberto && escopo && !temEscopo(cliente, escopo)) {
+    //   return next(proibido(`Esta chave não possui o escopo "${escopo}".`));
+    // }
     next();
   };
 }

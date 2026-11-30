@@ -69,9 +69,37 @@
         </div>
       </div>
 
-      <div class="demo__lista" id="demo-titulos" style="margin-bottom: 18px">
-        <button class="chip" data-titulo="550" aria-pressed="true">Clube da Luta <span class="chip__id">550</span></button>
-        <button class="chip" data-titulo="66732" aria-pressed="false">Stranger Things <span class="chip__id">66732</span></button>
+      <!-- PLAYGROUND SIMPLIFICADO (IGUAL AO EMBEDMOVIES.ORG) -->
+      <div class="cartao" style="padding: 20px; margin-bottom: 22px">
+        <h2 style="font-size: 1.2rem; margin-bottom: 12px">Playground de Integração</h2>
+        <form id="playground-form" class="grade" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px">
+          <div>
+            <label class="etiqueta" for="playground-tipo">Tipo</label>
+            <select id="playground-tipo" class="input">
+              <option value="filme">Filme</option>
+              <option value="serie">Série</option>
+            </select>
+          </div>
+          <div>
+            <label class="etiqueta" for="playground-id">ID (TMDB ou IMDB)</label>
+            <input id="playground-id" class="input" type="text" placeholder="550" value="550" />
+          </div>
+          <div>
+            <label class="etiqueta" for="playground-temporada">Temporada</label>
+            <input id="playground-temporada" class="input" type="number" placeholder="1" />
+          </div>
+          <div>
+            <label class="etiqueta" for="playground-episodio">Episódio</label>
+            <input id="playground-episodio" class="input" type="number" placeholder="1" />
+          </div>
+          <div style="display: flex; align-items: flex-end">
+            <button id="playground-carregar" class="btn btn--principal" style="width: 100%">Carregar Player</button>
+          </div>
+        </form>
+        <div id="playground-resultado" class="cartao" style="display: none; padding: 12px; background: var(--bg-suave); border: 1px solid var(--line); border-radius: 8px">
+          <p class="texto-suave" style="font-size: 0.88rem; margin-bottom: 8px">URL gerada:</p>
+          <code id="playground-url" style="display: block; padding: 8px; background: var(--bg-escuro); border-radius: 4px; color: var(--brand-claro); overflow-x: auto; font-family: monospace"></code>
+        </div>
       </div>
 
       <div class="cartao" style="padding: 10px">

@@ -1,0 +1,336 @@
+{
+ "schema": "kdkl/vinculos/v1",
+ "atualizadoEm": "2026-11-30T16:38:21Z",
+ "entradas": {
+  "tmdb:tv:1622": {
+   "tmdb_id": 1622,
+   "tipo": "tv",
+   "titulo": "Supernatural",
+   "ano": 2005,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.99,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "7539010541666304",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "Supernatural",
+     "ano": 2005,
+     "poster": "",
+     "confianca": 0.99,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:18165": {
+   "tmdb_id": 18165,
+   "tipo": "tv",
+   "titulo": "The Vampire Diaries",
+   "ano": 2009,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.99,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "7559202364571648",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "The Vampire Diaries",
+     "ano": 2009,
+     "poster": "",
+     "confianca": 0.99,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:5920": {
+   "tmdb_id": 5920,
+   "tipo": "tv",
+   "titulo": "The Mentalist",
+   "ano": 2008,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.98,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "7598995815415808",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "The Mentalist",
+     "ano": 2008,
+     "poster": "",
+     "confianca": 0.98,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:71446": {
+   "tmdb_id": 71446,
+   "tipo": "tv",
+   "titulo": "Money Heist",
+   "ano": 2017,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.95,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "6639294692345856",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "Money Heist",
+     "ano": 2017,
+     "poster": "",
+     "confianca": 0.95,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:247718": {
+   "tmdb_id": 247718,
+   "tipo": "tv",
+   "titulo": "MobLand",
+   "ano": 2025,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.93,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "10018795280551248",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "MobLand",
+     "ano": 2025,
+     "poster": "",
+     "confianca": 0.93,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:259909": {
+   "tmdb_id": 259909,
+   "tipo": "tv",
+   "titulo": "Dexter: Resurrection",
+   "ano": 2025,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.99,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "10262288266206033",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "Dexter: Resurrection",
+     "ano": 2025,
+     "poster": "",
+     "confianca": 0.99,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:291507": {
+   "tmdb_id": 291507,
+   "tipo": "tv",
+   "titulo": "The Body",
+   "ano": 2026,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.98,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "10262227602414184",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "The Body",
+     "ano": 2026,
+     "poster": "",
+     "confianca": 0.98,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:223397": {
+   "tmdb_id": 223397,
+   "tipo": "tv",
+   "titulo": "City of God: The Fight Rages On",
+   "ano": 2024,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.94,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "10270942843672777",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "City of God: The Fight Rages On",
+     "ano": 2024,
+     "poster": "",
+     "confianca": 0.94,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:movie:1664682": {
+   "tmdb_id": 1664682,
+   "tipo": "movie",
+   "titulo": "Suzane Von Richthofen: O Que o Tempo Não Apaga",
+   "ano": 2026,
+   "poster": "",
+   "status": "confirmado",
+   "confianca": 0.98,
+   "votos": 1,
+   "provedores": {
+    "carnavalflicks": {
+     "ref": {
+      "provedor": "carnavalflicks",
+      "id": "10298522514765460",
+      "tipo": "movie",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "Suzane Von Richthofen: O Que o Tempo Não Apaga",
+     "ano": 2026,
+     "poster": "",
+     "confianca": 0.98,
+     "fonte": "carnavalflicks:tmdb_index",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:movie:603": {
+   "tmdb_id": 603,
+   "tipo": "movie",
+   "titulo": "Matrix",
+   "ano": 1999,
+   "poster": "https://image.tmdb.org/t/p/w500/lDqMDI3xpbB9UQRyeXfei0MXhqb.jpg",
+   "status": "confirmado",
+   "confianca": 0.98,
+   "votos": 1,
+   "provedores": {
+    "pipocatube": {
+     "ref": {
+      "provedor": "pipocatube",
+      "id": "5113",
+      "tipo": "movie",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "Matrix",
+     "ano": 1999,
+     "poster": "https://image.tmdb.org/t/p/w500/lDqMDI3xpbB9UQRyeXfei0MXhqb.jpg",
+     "confianca": 0.98,
+     "fonte": "pipocatube:mapping",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  },
+  "tmdb:tv:60108": {
+   "tmdb_id": 60108,
+   "tipo": "tv",
+   "titulo": "Pé na Cova",
+   "ano": 2013,
+   "poster": "https://image.tmdb.org/t/p/w500/6RxC6dBYFPyP2GUQPCT5YTT5h8j.jpg",
+   "status": "confirmado",
+   "confianca": 0.98,
+   "votos": 1,
+   "provedores": {
+    "pipocatube": {
+     "ref": {
+      "provedor": "pipocatube",
+      "id": "17855",
+      "tipo": "tv",
+      "temporada": null,
+      "episodio": null,
+      "extras": {}
+     },
+     "titulo": "Pé na Cova",
+     "ano": 2013,
+     "poster": "https://image.tmdb.org/t/p/w500/6RxC6dBYFPyP2GUQPCT5YTT5h8j.jpg",
+     "confianca": 0.98,
+     "fonte": "pipocatube:mapping",
+     "verificado": true,
+     "atualizadoEm": "2026-11-30T16:38:21Z"
+    }
+   },
+   "criadoEm": "2026-11-30T16:34:58Z"
+  }
+ }
+}

@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node.js
+node_modules/
+npm-debug.log*
+coverage/
+
+# dados gerados em tempo de execucao
+dados/cache/
+dados/historico.json
+dados/zapptv_state.json
+dados/preferencias.json
+dados/favoritos.json
+backup*.json
+
+# pacotes de release
+dist/
+
+# extracao temporaria dos ZIPs
+_extraido/

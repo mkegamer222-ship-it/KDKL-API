@@ -60,7 +60,7 @@ function fontes() {
 // ------------------------------------------------------------------ player
 function player() {
   const de = path.join(RAIZ, 'node_modules', 'hls.js', 'dist', 'hls.min.js');
-  const para = path.join(BUILD, 'vendor', 'hls.min.js');
+  const para = path.join(BUILD, 'hls.min.js');
   if (copiar(de, para)) console.log(`[build] hls.js: ${kb(fs.statSync(para).size)}`);
 }
 

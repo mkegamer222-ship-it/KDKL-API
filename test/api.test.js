@@ -182,6 +182,25 @@ test('sessão do player: falha fechado sem contexto de navegação', async () =>
   assert.ok(sessao.fontes.length >= 1);
 });
 
+test('player: todas as referências locais de assets respondem 200', async () => {
+  const { dados } = await criarEmbed();
+  const caminho = dados.sessao.embed.replace(base, '');
+
+  const pagina = await fetch(`${base}${caminho}`, {
+    headers: { 'Sec-Fetch-Dest': 'iframe', Referer: `${base}/doc` },
+  });
+  assert.equal(pagina.status, 200);
+  const html = await pagina.text();
+
+  const referencias = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(referencias.length >= 3, 'o player deve referenciar css, js e hls.js');
+
+  for (const referencia of new Set(referencias)) {
+    const resposta = await fetch(`${base}${referencia.split('?')[0]}`);
+    assert.equal(resposta.status, 200, `asset ausente: ${referencia}`);
+  }
+});
+
 test('progresso e favorito via token, com retomada em /v1/continuar', async () => {
   const cabecalhos = {
     'Content-Type': 'application/json',

@@ -235,6 +235,7 @@ const lista = [
           nota: 8.4,
           cartaz: '/assets/art/550-poster.svg',
           fundo: '/assets/art/550-fundo.svg',
+          avisoMidia: 'Metadados do TMDB · mídia de demonstração (Creative Commons)',
           temporadas: [],
         },
       },
@@ -256,6 +257,168 @@ const lista = [
     ],
     exemplo: { metodo: 'GET', caminho: '/v1/titulos/550/relacionados', headers: { 'X-API-Key': '{{CHAVE}}' } },
     respostas: [{ status: 200, descricao: 'Lista de títulos relacionados.', exemplo: { itens: [{ id: '66732', titulo: 'Stranger Things', ano: 2016 }] } }],
+  }),
+
+  ep({
+    id: 'temporadas',
+    categoria: 'catalogo',
+    metodo: 'GET',
+    rota: '/v1/titulos/{id}/temporadas',
+    titulo: 'Temporadas da série',
+    resumo: 'Lista as temporadas, cada uma com a identificação dela.',
+    escopos: ['read'],
+    parametros: [
+      { nome: 'id', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'TMDB id da série (ex.: 66732).' },
+    ],
+    exemplo: { metodo: 'GET', caminho: '/v1/titulos/66732/temporadas', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [
+      {
+        status: 200,
+        descricao: 'Temporadas com id, numeração e contagem de episódios.',
+        exemplo: {
+          serie: { id: '66732', tmdbId: 66732, tipo: 'serie', titulo: 'Stranger Things', ano: 2016 },
+          totalTemporadas: 2,
+          totalEpisodios: 17,
+          itens: [
+            { id: '66732-t1', numero: 1, tmdbId: null, totalEpisodios: 8, url: '/v1/titulos/66732/temporadas/1' },
+            { id: '66732-t2', numero: 2, tmdbId: null, totalEpisodios: 9, url: '/v1/titulos/66732/temporadas/2' },
+          ],
+        },
+      },
+      { status: 400, descricao: 'O título não é uma série.' },
+      { status: 404, descricao: 'Título inexistente.' },
+    ],
+    notas: [
+      'A identificação da temporada é derivada do TMDB id da série + numeração: 66732-t1.',
+      'Se o seu catálogo trouxer temporadaId (ou tmdbId na temporada), ele é usado no lugar do id derivado.',
+    ],
+  }),
+
+  ep({
+    id: 'temporada',
+    categoria: 'catalogo',
+    metodo: 'GET',
+    rota: '/v1/titulos/{id}/temporadas/{temporada}',
+    titulo: 'Uma temporada',
+    resumo: 'Dados da temporada e a lista de episódios, cada episódio com a identificação dele.',
+    escopos: ['read'],
+    parametros: [
+      { nome: 'id', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'TMDB id da série.' },
+      { nome: 'temporada', tipo: 'integer', local: 'path', obrigatorio: true, descricao: 'Número da temporada.' },
+    ],
+    exemplo: { metodo: 'GET', caminho: '/v1/titulos/66732/temporadas/1', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [
+      {
+        status: 200,
+        descricao: 'Temporada com os episódios.',
+        exemplo: {
+          serie: { id: '66732', tmdbId: 66732, tipo: 'serie', titulo: 'Stranger Things', ano: 2016 },
+          temporada: {
+            id: '66732-t1',
+            numero: 1,
+            tmdbId: null,
+            totalEpisodios: 8,
+            titulo: 'Temporada 1',
+            url: '/v1/titulos/66732/temporadas/1',
+            episodios: [
+              {
+                id: '66732-t1e1',
+                temporada: 1,
+                numero: 1,
+                tmdbId: null,
+                titulo: 'Chapter One: The Vanishing of Will Byers',
+                sinopse: 'Na noite de 6 de novembro de 1983, um menino some no caminho de casa.',
+                duracao: 47,
+                cartaz: '/assets/art/66732-poster.svg',
+                url: '/v1/titulos/66732/temporadas/1/episodios/1',
+                urlTocar: '/v1/tocar/66732?temporada=1&episodio=1',
+              },
+            ],
+          },
+        },
+      },
+      { status: 400, descricao: 'O título não é uma série.' },
+      { status: 404, descricao: 'Série ou temporada inexistente.' },
+    ],
+    notas: ['O id do episódio segue o mesmo esquema: 66732-t1e1 (série-temporada-episódio).'],
+  }),
+
+  ep({
+    id: 'episodio',
+    categoria: 'catalogo',
+    metodo: 'GET',
+    rota: '/v1/titulos/{id}/temporadas/{temporada}/episodios/{episodio}',
+    titulo: 'Um episódio',
+    resumo: 'Ficha do episódio com a identificação e o atalho para gerar o embed.',
+    escopos: ['read'],
+    parametros: [
+      { nome: 'id', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'TMDB id da série.' },
+      { nome: 'temporada', tipo: 'integer', local: 'path', obrigatorio: true, descricao: 'Número da temporada.' },
+      { nome: 'episodio', tipo: 'integer', local: 'path', obrigatorio: true, descricao: 'Número do episódio.' },
+    ],
+    exemplo: { metodo: 'GET', caminho: '/v1/titulos/66732/temporadas/1/episodios/1', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [
+      {
+        status: 200,
+        descricao: 'Episódio com url da ficha e urlTocar para o embed.',
+        exemplo: {
+          serie: { id: '66732', tmdbId: 66732, tipo: 'serie', titulo: 'Stranger Things', ano: 2016 },
+          episodio: {
+            id: '66732-t1e1',
+            temporada: 1,
+            numero: 1,
+            tmdbId: null,
+            titulo: 'Chapter One: The Vanishing of Will Byers',
+            sinopse: 'Na noite de 6 de novembro de 1983, um menino some no caminho de casa.',
+            duracao: 47,
+            cartaz: '/assets/art/66732-poster.svg',
+            url: '/v1/titulos/66732/temporadas/1/episodios/1',
+            urlTocar: '/v1/tocar/66732?temporada=1&episodio=1',
+          },
+        },
+      },
+      { status: 400, descricao: 'O título não é uma série.' },
+      { status: 404, descricao: 'Série, temporada ou episódio inexistente.' },
+    ],
+  }),
+
+  ep({
+    id: 'episodio-por-id',
+    categoria: 'catalogo',
+    metodo: 'GET',
+    rota: '/v1/episodios/{episodioId}',
+    titulo: 'Episódio pela identificação',
+    resumo: 'Resolve a ficha a partir do id do episódio, sem precisar da série e da numeração.',
+    escopos: ['read'],
+    parametros: [
+      {
+        nome: 'episodioId',
+        tipo: 'string',
+        local: 'path',
+        obrigatorio: true,
+        descricao: 'Identificação do episódio (ex.: 66732-t1e1 ou o tmdbId do episódio, quando informado no catálogo).',
+      },
+    ],
+    exemplo: { metodo: 'GET', caminho: '/v1/episodios/66732-t1e1', headers: { 'X-API-Key': '{{CHAVE}}' } },
+    respostas: [
+      {
+        status: 200,
+        descricao: 'Mesma ficha de /v1/titulos/{id}/temporadas/{temporada}/episodios/{episodio}.',
+        exemplo: {
+          serie: { id: '66732', tmdbId: 66732, tipo: 'serie', titulo: 'Stranger Things', ano: 2016 },
+          episodio: {
+            id: '66732-t1e1',
+            temporada: 1,
+            numero: 1,
+            tmdbId: null,
+            titulo: 'Chapter One: The Vanishing of Will Byers',
+            url: '/v1/titulos/66732/temporadas/1/episodios/1',
+            urlTocar: '/v1/tocar/66732?temporada=1&episodio=1',
+          },
+        },
+      },
+      { status: 404, descricao: 'Episódio não encontrado.' },
+    ],
   }),
 
   ep({

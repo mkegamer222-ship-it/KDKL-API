@@ -156,7 +156,11 @@ Tudo sob `/v1`, com a mesma base derivada do host da requisição.
 | GET | `/v1/meta` | versão, totais, regras de embed |
 | GET | `/v1/catalogo` | lista paginada com filtros |
 | GET | `/v1/busca?q=` | busca com relevância |
-| GET | `/v1/titulos/{id}` | ficha completa (com temporadas) |
+| GET | `/v1/titulos/{id}` | ficha completa (com temporadas e episódios) |
+| GET | `/v1/titulos/{id}/temporadas` | temporadas com identificação |
+| GET | `/v1/titulos/{id}/temporadas/{temporada}` | temporada e seus episódios |
+| GET | `/v1/titulos/{id}/temporadas/{temporada}/episodios/{episodio}` | um episódio |
+| GET | `/v1/episodios/{episodioId}` | episódio pela identificação |
 | GET | `/v1/titulos/{id}/relacionados` | sugestões |
 | GET | `/v1/generos` | gêneros e contagens |
 | GET | `/v1/destaques` | vitrine editorial |
@@ -232,6 +236,24 @@ próprio, basta colocá-lo em `public/assets/art/`.
 
 `avisoMidia` é opcional e aparece na interface e no player: use-o para declarar a origem dos
 metadados e da mídia quando ela não é a obra original (ver §14).
+
+### Identificação de conteúdo, temporada e episódio
+
+Todo nível tem identificação própria e estável:
+
+| Nível | Campo | Exemplo | Como é formado |
+| --- | --- | --- | --- |
+| Conteúdo | `id` / `tmdbId` | `550` | TMDB id do título |
+| Temporada | `id` | `66732-t1` | `{tmdbId}-t{número}` |
+| Episódio | `id` | `66732-t1e1` | `{tmdbId}-t{temporada}e{número}` |
+
+- As rotas aceitam esses valores: `/v1/titulos/66732/temporadas/1`,
+  `/v1/titulos/66732/temporadas/1/episodios/1`, `/v1/episodios/66732-t1e1`.
+- Quer usar o id que o TMDB dá para a temporada ou para o episódio? Informe `temporadaId`
+  (ou `tmdbId` no objeto da temporada) e `episodioId` (ou `tmdbId` no episódio): o campo passa a
+  ser a identificação canônica e o derivado deixa de ser usado.
+- `resumo()`/`detalhe()`, as sessões de reprodução e o player expõem essa identificação — o player
+  mostra `TMDB 66732`, `T1E1` e o id de cada episódio na lista.
 
 Áudios aceitos: `dublado`, `nacional`, `legendado`, `original`. Tipos de fonte: `mp4` e `hls`.
 

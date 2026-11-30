@@ -436,6 +436,11 @@ contorna proteção de nenhum serviço de terceiros: ele apenas serve o catálog
 
 ## 15. Solução de problemas
 
+**Na Vercel aparece `500 FUNCTION_INVOCATION_FAILED`.** A função lançou uma exceção. A entrada
+`api/index.js` agora devolve o motivo real em JSON (com `codigo: inicializacao_falhou`) e registra o
+stack em *View Logs*. Em serverless o disco do projeto é somente leitura: `data/` fica em
+`/tmp/kdkl-api` e o `package.json`/catálogo entram no bundle por `require` estático.
+
 **Na Vercel o deploy conclui, mas as páginas dão 404.** A Vercel só sobe a API se encontrarem a
 função `api/index.js` e o `vercel.json` (ambos versionados aqui). Sem eles, o projeto vira site
 estático de `public/` e rotas como `/doc`, `/v1/*` e `/embed/<token>` deixam de existir. Confira

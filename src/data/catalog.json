@@ -1,34 +1,35 @@
 {
   "meta": {
-    "nome": "Catálogo de demonstração",
-    "aviso": "Filmes abertos (Creative Commons) usados para demonstrar a API. Substitua por conteúdo próprio ou licenciado antes de publicar.",
+    "nome": "Catálogo de demonstração (TMDB)",
+    "aviso": "Os títulos são identificados pelo TMDB id. Os metadados usam o TMDB como referência; a mídia de reprodução é de demonstração (curtas Creative Commons) e deve ser trocada por conteúdo próprio ou licenciado antes de publicar.",
     "atualizadoEm": "2026-11-30"
   },
   "titulos": [
     {
-      "id": "big-buck-bunny",
+      "id": "550",
+      "tmdbId": 550,
       "tipo": "filme",
-      "titulo": "Big Buck Bunny",
-      "tituloOriginal": "Big Buck Bunny",
-      "ano": 2008,
-      "duracao": 596,
-      "sinopse": "Um coelho grande e gentil decide dar uma lição em três roedores que atormentam os animais da floresta. Curta-metragem aberto produzido pelo Blender Institute para demonstrar animação 3D livre.",
+      "titulo": "Clube da Luta",
+      "tituloOriginal": "Fight Club",
+      "ano": 1999,
+      "duracao": 139,
+      "sinopse": "Um funcionário de escritório que não dorme e vive de catálogo de móveis conhece um vendedor de sabonetes magnético e improvável. Juntos eles criam um clube secreto de luta, que começa como válvula de escape e cresce até virar um movimento que já não obedece a ninguém.",
       "generos": [
-        "Animação",
-        "Comédia",
-        "Família"
+        "Drama",
+        "Suspense"
       ],
-      "pais": "Países Baixos",
-      "estudio": "Blender Institute",
-      "direcao": "Sacha Goedegebure",
-      "classificacao": "L",
-      "nota": 8.1,
+      "pais": "Estados Unidos",
+      "estudio": "20th Century Fox",
+      "direcao": "David Fincher",
+      "classificacao": "16",
+      "nota": 8.4,
       "destaque": true,
-      "cartaz": "/assets/art/big-buck-bunny-poster.svg",
-      "fundo": "/assets/art/big-buck-bunny-fundo.svg",
+      "cartaz": "/assets/art/550-poster.svg",
+      "fundo": "/assets/art/550-fundo.svg",
+      "avisoMidia": "Metadados do TMDB · mídia de demonstração (Creative Commons)",
       "fontes": [
         {
-          "id": "bbb-hls",
+          "id": "550-hls",
           "rotulo": "Adaptativo",
           "qualidade": 1080,
           "audio": "original",
@@ -48,141 +49,9 @@
           ]
         },
         {
-          "id": "bbb-mp4",
-          "rotulo": "Direto",
+          "id": "550-mp4",
+          "rotulo": "Reserva",
           "qualidade": 720,
-          "audio": "original",
-          "tipo": "mp4",
-          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-          "legendas": [
-            {
-              "idioma": "pt-BR",
-              "rotulo": "Português (BR)",
-              "url": "/assets/legendas/demo-ptbr.vtt"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "sintel",
-      "tipo": "filme",
-      "titulo": "Sintel",
-      "tituloOriginal": "Sintel",
-      "ano": 2010,
-      "duracao": 888,
-      "sinopse": "Uma jovem solitária cruza um mundo hostil à procura do dragão que criou quando filhote. Um drama de fantasia sobre perda, amizade e tempo.",
-      "generos": [
-        "Animação",
-        "Fantasia",
-        "Drama"
-      ],
-      "pais": "Países Baixos",
-      "estudio": "Blender Foundation",
-      "direcao": "Colin Levy",
-      "classificacao": "10",
-      "nota": 8.4,
-      "destaque": true,
-      "cartaz": "/assets/art/sintel-poster.svg",
-      "fundo": "/assets/art/sintel-fundo.svg",
-      "fontes": [
-        {
-          "id": "sintel-mp4",
-          "rotulo": "Direto",
-          "qualidade": 720,
-          "audio": "original",
-          "tipo": "mp4",
-          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-          "legendas": [
-            {
-              "idioma": "en",
-              "rotulo": "English",
-              "url": "/assets/legendas/demo-en.vtt"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "elephants-dream",
-      "tipo": "filme",
-      "titulo": "Elephants Dream",
-      "tituloOriginal": "Elephants Dream",
-      "ano": 2006,
-      "duracao": 654,
-      "sinopse": "Dois homens percorrem uma máquina infinita e surreal, cada um enxergando a mesma realidade de forma oposta. O primeiro filme aberto do mundo.",
-      "generos": [
-        "Animação",
-        "Ficção científica",
-        "Experimental"
-      ],
-      "pais": "Países Baixos",
-      "estudio": "Blender Foundation",
-      "direcao": "Bassam Kurdali",
-      "classificacao": "12",
-      "nota": 7.6,
-      "destaque": false,
-      "cartaz": "/assets/art/elephants-dream-poster.svg",
-      "fundo": "/assets/art/elephants-dream-fundo.svg",
-      "fontes": [
-        {
-          "id": "ed-mp4",
-          "rotulo": "Direto",
-          "qualidade": 720,
-          "audio": "original",
-          "tipo": "mp4",
-          "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-          "legendas": [
-            {
-              "idioma": "en",
-              "rotulo": "English",
-              "url": "/assets/legendas/demo-en.vtt"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "tears-of-steel",
-      "tipo": "filme",
-      "titulo": "Tears of Steel",
-      "tituloOriginal": "Tears of Steel",
-      "ano": 2012,
-      "duracao": 734,
-      "sinopse": "Em uma Amsterdã futurista, cientistas tentam impedir um desastre usando memórias de um amor perdido. Curta de ficção científica com efeitos práticos e digitais combinados.",
-      "generos": [
-        "Ficção científica",
-        "Ação",
-        "Drama"
-      ],
-      "pais": "Países Baixos",
-      "estudio": "Blender Foundation",
-      "direcao": "Ian Hubert",
-      "classificacao": "12",
-      "nota": 7.9,
-      "destaque": true,
-      "cartaz": "/assets/art/tears-of-steel-poster.svg",
-      "fundo": "/assets/art/tears-of-steel-fundo.svg",
-      "fontes": [
-        {
-          "id": "tos-hls",
-          "rotulo": "Adaptativo",
-          "qualidade": 720,
-          "audio": "original",
-          "tipo": "hls",
-          "url": "https://test-streams.mux.dev/tears_of_steel_720p/master.m3u8",
-          "legendas": [
-            {
-              "idioma": "pt-BR",
-              "rotulo": "Português (BR)",
-              "url": "/assets/legendas/demo-ptbr.vtt"
-            }
-          ]
-        },
-        {
-          "id": "tos-mp4",
-          "rotulo": "Direto",
-          "qualidade": 1080,
           "audio": "original",
           "tipo": "mp4",
           "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
@@ -197,24 +66,28 @@
       ]
     },
     {
-      "id": "curtas-abertos",
+      "id": "66732",
+      "tmdbId": 66732,
       "tipo": "serie",
-      "titulo": "Curtas Abertos",
-      "tituloOriginal": "Open Shorts",
+      "titulo": "Stranger Things",
+      "tituloOriginal": "Stranger Things",
       "ano": 2016,
-      "duracaoMedia": 540,
-      "sinopse": "Uma seleção de curtas de animação livre organizada em temporadas. Serve para demonstrar séries, temporadas, episódios, retomada de progresso e reprodução sequencial.",
+      "duracaoMedia": 51,
+      "sinopse": "Quando um menino desaparece numa cidade pequena de Indiana nos anos 1980, amigos, família e o chefe de polícia esbarram num laboratório do governo, numa garota com poderes e numa criatura que vem de outra dimensão.",
       "generos": [
-        "Animação",
-        "Antologia"
+        "Ficção científica",
+        "Mistério",
+        "Drama"
       ],
-      "pais": "Países Baixos",
-      "estudio": "Blender Foundation",
-      "classificacao": "L",
-      "nota": 8.0,
+      "pais": "Estados Unidos",
+      "estudio": "Netflix",
+      "direcao": "Irmãos Duffer",
+      "classificacao": "16",
+      "nota": 8.6,
       "destaque": true,
-      "cartaz": "/assets/art/curtas-abertos-poster.svg",
-      "fundo": "/assets/art/curtas-abertos-fundo.svg",
+      "cartaz": "/assets/art/66732-poster.svg",
+      "fundo": "/assets/art/66732-fundo.svg",
+      "avisoMidia": "Metadados do TMDB · mídia de demonstração (Creative Commons)",
       "temporadas": [
         {
           "numero": 1,
@@ -222,10 +95,9 @@
           "episodios": [
             {
               "numero": 1,
-              "titulo": "O coelho e a floresta",
-              "sinopse": "Um dia tranquilo vira disputa quando três roedores atravessam o caminho de um coelho gigante.",
-              "duracao": 596,
-              "cartaz": "/assets/art/big-buck-bunny-poster.svg",
+              "titulo": "Chapter One: The Vanishing of Will Byers",
+              "sinopse": "Na noite de 6 de novembro de 1983, um menino some no caminho de casa e a pequena Hawkins começa a procurá-lo.",
+              "duracao": 47,
               "fontes": [
                 {
                   "id": "t1e1-hls",
@@ -239,12 +111,17 @@
                       "idioma": "pt-BR",
                       "rotulo": "Português (BR)",
                       "url": "/assets/legendas/demo-ptbr.vtt"
+                    },
+                    {
+                      "idioma": "en",
+                      "rotulo": "English",
+                      "url": "/assets/legendas/demo-en.vtt"
                     }
                   ]
                 },
                 {
                   "id": "t1e1-mp4",
-                  "rotulo": "Reserva",
+                  "rotulo": "Demonstração",
                   "qualidade": 720,
                   "audio": "original",
                   "tipo": "mp4",
@@ -261,19 +138,162 @@
             },
             {
               "numero": 2,
-              "titulo": "A garota e o dragão",
-              "sinopse": "Uma jornada de fantasia sobre um vínculo que atravessa anos.",
-              "duracao": 888,
-              "cartaz": "/assets/art/sintel-poster.svg",
+              "titulo": "Chapter Two: The Weirdo on Maple Street",
+              "sinopse": "Os amigos escondem uma garota estranha e de cabelo raspado, enquanto a polícia encontra pistas que não fecham.",
+              "duracao": 55,
               "fontes": [
                 {
                   "id": "t1e2-mp4",
-                  "rotulo": "Direto",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 3,
+              "titulo": "Chapter Three: Holly, Jolly",
+              "sinopse": "Uma festa na piscina termina mal e o laboratório da cidade passa a ser o centro das suspeitas.",
+              "duracao": 51,
+              "fontes": [
+                {
+                  "id": "t1e3-mp4",
+                  "rotulo": "Demonstração",
                   "qualidade": 720,
                   "audio": "original",
                   "tipo": "mp4",
                   "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-                  "legendas": []
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 4,
+              "titulo": "Chapter Four: The Body",
+              "sinopse": "A cidade se despede de uma forma que ninguém aceita, e as buscas ganham um novo rumo.",
+              "duracao": 50,
+              "fontes": [
+                {
+                  "id": "t1e4-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 5,
+              "titulo": "Chapter Five: The Flea and the Acrobat",
+              "sinopse": "Uma aula de ciências vira mapa mental: para atravessar o outro lado, é preciso virar o tabuleiro.",
+              "duracao": 52,
+              "fontes": [
+                {
+                  "id": "t1e5-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 6,
+              "titulo": "Chapter Six: The Monster",
+              "sinopse": "Uma armadilha caseira, um rádio e uma corrida contra o tempo para achar quem está preso do outro lado.",
+              "duracao": 47,
+              "fontes": [
+                {
+                  "id": "t1e6-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 7,
+              "titulo": "Chapter Seven: The Bathtub",
+              "sinopse": "Com um tanque de água salgada e um walkie-talkie, o grupo tenta abrir uma porta entre as dimensões.",
+              "duracao": 42,
+              "fontes": [
+                {
+                  "id": "t1e7-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 8,
+              "titulo": "Chapter Eight: The Upside Down",
+              "sinopse": "A mãe e o chefe de polícia entram no laboratório para trazer o menino de volta.",
+              "duracao": 55,
+              "fontes": [
+                {
+                  "id": "t1e8-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
                 }
               ]
             }
@@ -285,36 +305,17 @@
           "episodios": [
             {
               "numero": 1,
-              "titulo": "A máquina infinita",
-              "sinopse": "Dois pontos de vista sobre o mesmo labirinto.",
-              "duracao": 654,
-              "cartaz": "/assets/art/elephants-dream-poster.svg",
+              "titulo": "Chapter One: MADMAX",
+              "sinopse": "Um ano depois, uma garota de cabelo comprido anda de skate e esconde o que aconteceu no verão anterior.",
+              "duracao": 48,
               "fontes": [
                 {
                   "id": "t2e1-mp4",
-                  "rotulo": "Direto",
+                  "rotulo": "Demonstração",
                   "qualidade": 720,
                   "audio": "original",
                   "tipo": "mp4",
                   "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-                  "legendas": []
-                }
-              ]
-            },
-            {
-              "numero": 2,
-              "titulo": "Lágrimas de aço",
-              "sinopse": "O futuro depende de uma memória do passado.",
-              "duracao": 734,
-              "cartaz": "/assets/art/tears-of-steel-poster.svg",
-              "fontes": [
-                {
-                  "id": "t2e2-hls",
-                  "rotulo": "Adaptativo",
-                  "qualidade": 720,
-                  "audio": "original",
-                  "tipo": "hls",
-                  "url": "https://test-streams.mux.dev/tears_of_steel_720p/master.m3u8",
                   "legendas": [
                     {
                       "idioma": "pt-BR",
@@ -322,14 +323,183 @@
                       "url": "/assets/legendas/demo-ptbr.vtt"
                     }
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "numero": 2,
+              "titulo": "Chapter Two: Trick or Treat, Freak",
+              "sinopse": "Halloween em Hawkins: fantasias, abóboras apodrecendo e uma visita que ninguém entende.",
+              "duracao": 56,
+              "fontes": [
                 {
                   "id": "t2e2-mp4",
-                  "rotulo": "Reserva",
-                  "qualidade": 1080,
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 3,
+              "titulo": "Chapter Three: The Pollywog",
+              "sinopse": "Uma criatura pequena aparece na escola e vira o novo segredo da turma.",
+              "duracao": 51,
+              "fontes": [
+                {
+                  "id": "t2e3-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
                   "audio": "original",
                   "tipo": "mp4",
                   "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 4,
+              "titulo": "Chapter Four: Will the Wise",
+              "sinopse": "As visões do menino pioram e a família procura ajuda onde não deveria.",
+              "duracao": 46,
+              "fontes": [
+                {
+                  "id": "t2e4-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 5,
+              "titulo": "Chapter Five: Dig Dug",
+              "sinopse": "Escavações, mapas de túneis e a descoberta de que a cidade está ligada a algo maior.",
+              "duracao": 52,
+              "fontes": [
+                {
+                  "id": "t2e5-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 6,
+              "titulo": "Chapter Six: The Spy",
+              "sinopse": "Um espião inesperado entrega o plano do outro lado e a corrida vira questão de horas.",
+              "duracao": 51,
+              "fontes": [
+                {
+                  "id": "t2e6-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 7,
+              "titulo": "Chapter Seven: The Lost Sister",
+              "sinopse": "Uma viagem fora de Hawkins coloca a garota diante de um passado que ela tenta esquecer.",
+              "duracao": 53,
+              "fontes": [
+                {
+                  "id": "t2e7-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 8,
+              "titulo": "Chapter Eight: The Mind Flayer",
+              "sinopse": "O laboratório é tomado, e o grupo precisa decidir quem fica e quem foge.",
+              "duracao": 47,
+              "fontes": [
+                {
+                  "id": "t2e8-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                  "legendas": [
+                    {
+                      "idioma": "pt-BR",
+                      "rotulo": "Português (BR)",
+                      "url": "/assets/legendas/demo-ptbr.vtt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "numero": 9,
+              "titulo": "Chapter Nine: The Gate",
+              "sinopse": "Para fechar o portal, alguém precisa descer até o fundo do laboratório.",
+              "duracao": 55,
+              "fontes": [
+                {
+                  "id": "t2e9-mp4",
+                  "rotulo": "Demonstração",
+                  "qualidade": 720,
+                  "audio": "original",
+                  "tipo": "mp4",
+                  "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
                   "legendas": [
                     {
                       "idioma": "pt-BR",

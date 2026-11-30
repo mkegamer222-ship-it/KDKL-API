@@ -472,7 +472,7 @@
     if (!iframe) return;
     try {
       const origem = encodeURIComponent(location.origin);
-      const resposta = await fetch(kdkl.apiUrl(`/v1/tocar/big-buck-bunny?origem=${origem}`), { headers: { Accept: 'application/json' } });
+      const resposta = await fetch(kdkl.apiUrl(`/v1/tocar/550?origem=${origem}`), { headers: { Accept: 'application/json' } });
       if (!resposta.ok) return;
       const dados = await resposta.json();
       iframe.src = dados.sessao.embed;

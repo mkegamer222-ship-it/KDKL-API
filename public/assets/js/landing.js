@@ -137,7 +137,7 @@
         (entradas) => {
           if (entradas.some((e) => e.isIntersecting)) {
             const ativo = botoes.find((b) => b.getAttribute('aria-pressed') === 'true') || botoes[0];
-            criarEmbed(ativo?.dataset.titulo || 'big-buck-bunny', iframe, url);
+            criarEmbed(ativo?.dataset.titulo || '550', iframe, url);
             observador.disconnect();
           }
         },
@@ -146,7 +146,7 @@
       const alvo = iframe.closest('.demo__palco') || iframe;
       observador.observe(alvo);
     } else {
-      criarEmbed('big-buck-bunny', iframe, url);
+      criarEmbed('550', iframe, url);
     }
   }
 
@@ -154,7 +154,7 @@
     const iframe = $('#player-hero');
     if (!iframe) return;
     // A hero carrega imediatamente: é a primeira impressão.
-    criarEmbed('big-buck-bunny', iframe, $('#moldura-url'));
+    criarEmbed('550', iframe, $('#moldura-url'));
   }
 
   function inicializar() {

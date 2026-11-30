@@ -16,13 +16,13 @@ const catalog = require('../src/lib/catalog');
 const library = require('../src/lib/library');
 
 test('token: cria, valida e detecta adulteração', () => {
-  const { token, payload } = tokens.criarToken({ tituloId: 'sintel', origem: 'https://site.com' });
-  assert.equal(payload.t, 'sintel');
+  const { token, payload } = tokens.criarToken({ tituloId: '550', origem: 'https://site.com' });
+  assert.equal(payload.t, '550');
   assert.match(token, /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
 
   const verificado = tokens.verificarToken(token);
   assert.equal(verificado.ok, true);
-  assert.equal(verificado.payload.t, 'sintel');
+  assert.equal(verificado.payload.t, '550');
 
   const partes = token.split('.');
   const adulterado = `v1.${Buffer.from(JSON.stringify({ t: 'outro', exp: 9_999_999_999 })).toString('base64url')}.${partes[2]}`;
@@ -31,7 +31,7 @@ test('token: cria, valida e detecta adulteração', () => {
 });
 
 test('token: expiração é respeitada', () => {
-  const { token } = tokens.criarToken({ tituloId: 'sintel' });
+  const { token } = tokens.criarToken({ tituloId: '550' });
   const futuro = Math.floor(Date.now() / 1000) + 3600;
   const verificado = tokens.verificarToken(token, { agora: futuro });
   assert.equal(verificado.ok, false);
@@ -39,8 +39,8 @@ test('token: expiração é respeitada', () => {
 });
 
 test('tokens diferentes para a mesma entrada (nonce)', () => {
-  const a = tokens.criarToken({ tituloId: 'sintel' }).token;
-  const b = tokens.criarToken({ tituloId: 'sintel' }).token;
+  const a = tokens.criarToken({ tituloId: '550' }).token;
+  const b = tokens.criarToken({ tituloId: '550' }).token;
   assert.notEqual(a, b);
 });
 
@@ -82,7 +82,7 @@ test('playback: ordena por qualidade, depois áudio, depois legenda', () => {
 });
 
 test('playback: servidores saem neutros e ranqueados', () => {
-  const titulo = catalog.buscarPorId('tears-of-steel');
+  const titulo = catalog.buscarPorId('550');
   const lista = playback.servidores(titulo.fontes, { qualidade: [1080, 720], audio: ['original'] });
   assert.equal(lista.length, titulo.fontes.length);
   assert.equal(lista[0].recomendado, true);
@@ -91,40 +91,44 @@ test('playback: servidores saem neutros e ranqueados', () => {
 });
 
 test('catálogo: busca com acentos e ordenação', () => {
-  const resultado = catalog.listar({ consulta: 'dragao' });
+  const resultado = catalog.listar({ consulta: 'luta' });
   assert.ok(resultado.itens.length >= 1);
-  assert.equal(resultado.itens[0].id, 'sintel');
+  assert.equal(resultado.itens[0].id, '550');
 
   const semAcento = catalog.listar({ consulta: 'ficcao' });
-  assert.ok(semAcento.itens.some((item) => item.id === 'tears-of-steel'));
+  assert.ok(semAcento.itens.some((item) => item.id === '66732'));
 
   const series = catalog.listar({ tipo: 'serie' });
   assert.equal(series.itens.length, 1);
-  assert.equal(series.itens[0].id, 'curtas-abertos');
+  assert.equal(series.itens[0].id, '66732');
 
-  const paginado = catalog.listar({ limite: 2, pagina: 2 });
-  assert.equal(paginado.itens.length, 2);
+  const paginado = catalog.listar({ limite: 1, pagina: 2 });
+  assert.equal(paginado.itens.length, 1);
   assert.equal(paginado.paginacao.pagina, 2);
 });
 
 test('catálogo: episódios e próximo episódio', () => {
-  const serie = catalog.buscarPorId('curtas-abertos');
+  const serie = catalog.buscarPorId('66732');
   const ep = catalog.episodio(serie, 1, 2);
-  assert.equal(ep.titulo, 'A garota e o dragão');
+  assert.equal(ep.titulo, 'Chapter Two: The Weirdo on Maple Street');
 
-  const proximo = catalog.proximoEpisodio(serie, 1, 2);
+  const proximo = catalog.proximoEpisodio(serie, 1, 8);
   assert.equal(proximo.temporada, 2);
   assert.equal(proximo.episodio.numero, 1);
 
-  assert.equal(catalog.proximoEpisodio(serie, 2, 2), null);
+  const mesmoTemporada = catalog.proximoEpisodio(serie, 1, 1);
+  assert.equal(mesmoTemporada.temporada, 1);
+  assert.equal(mesmoTemporada.episodio.numero, 2);
+
+  assert.equal(catalog.proximoEpisodio(serie, 2, 9), null);
 });
 
 test('biblioteca: progresso calcula percentual e conclusão', () => {
-  const registro = library.salvarProgresso('teste:1', { tituloId: 'sintel', posicao: 500, duracao: 1000 });
+  const registro = library.salvarProgresso('teste:1', { tituloId: '550', posicao: 500, duracao: 1000 });
   assert.equal(registro.percentual, 50);
   assert.equal(registro.concluido, false);
 
-  const final = library.salvarProgresso('teste:1', { tituloId: 'sintel', posicao: 950, duracao: 1000 });
+  const final = library.salvarProgresso('teste:1', { tituloId: '550', posicao: 950, duracao: 1000 });
   assert.equal(final.concluido, true);
 
   const continuar = library.continuar('teste:1');
@@ -141,11 +145,11 @@ test('biblioteca: preferências validadas e isoladas por credencial', () => {
 });
 
 test('biblioteca: favoritos alternam e removem', () => {
-  const criado = library.adicionarFavorito('teste:c', 'sintel');
-  assert.equal(criado.tituloId, 'sintel');
+  const criado = library.adicionarFavorito('teste:c', '550');
+  assert.equal(criado.tituloId, '550');
   assert.equal(library.favoritos('teste:c').length, 1);
 
-  const removido = library.alternarFavorito('teste:c', 'sintel');
+  const removido = library.alternarFavorito('teste:c', '550');
   assert.equal(removido.favorito, false);
   assert.equal(library.favoritos('teste:c').length, 0);
 });

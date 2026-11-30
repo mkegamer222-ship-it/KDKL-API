@@ -4,10 +4,11 @@ node_modules/
 # dados de execução (progresso, favoritos, origens, chaves locais)
 /data/
 
-# artefatos gerados pelo build (fontes, artes, endpoints.json, hls.js)
-public/assets/vendor/
-public/assets/art/
-public/assets/data/
+# artefatos gerados por `npm run build` (fontes, artes, endpoints.json, hls.js).
+# São versionados de propósito: a API também roda em hospedagens que não executam
+# etapa de build (o modo `builds` do Vercel só empacota api/index.js + public/**),
+# e sem eles o site sobe sem cartazes, sem hls.js e com a doc vazia.
+# Rode `npm run build` depois de mexer no catálogo ou em public/assets/css.
 
 # referências locais e segredos
 google_drive/

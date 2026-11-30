@@ -33,7 +33,11 @@ let porId;
 function carregar() {
   bruto = CATALOGO;
   titulos = bruto.titulos;
-  porId = new Map(titulos.map((t) => [t.id, t]));
+  porId = new Map();
+  for (const t of titulos) {
+    porId.set(String(t.id), t);
+    if (t.tmdbId !== undefined) porId.set(String(t.tmdbId), t);
+  }
   return bruto;
 }
 
@@ -56,6 +60,7 @@ function tokens(texto) {
 function resumo(titulo) {
   const base = {
     id: titulo.id,
+    tmdbId: titulo.tmdbId ?? (Number.isFinite(Number(titulo.id)) ? Number(titulo.id) : null),
     tipo: titulo.tipo,
     titulo: titulo.titulo,
     tituloOriginal: titulo.tituloOriginal,
@@ -71,6 +76,7 @@ function resumo(titulo) {
     destaque: Boolean(titulo.destaque),
     cartaz: titulo.cartaz,
     fundo: titulo.fundo,
+    avisoMidia: titulo.avisoMidia ?? null,
     url: `/v1/titulos/${titulo.id}`,
   };
   if (titulo.tipo === 'serie') {
@@ -102,7 +108,9 @@ function detalhe(titulo) {
 }
 
 function buscarPorId(id) {
-  return porId.get(String(id ?? '').toLowerCase()) || null;
+  const chave = String(id ?? '').trim();
+  if (!chave) return null;
+  return porId.get(chave) || porId.get(chave.toLowerCase()) || null;
 }
 
 function todos() {
@@ -140,6 +148,8 @@ function pontuar(titulo, termos, consultaNormalizada) {
       else if (campo.texto.includes(termo)) pontos += campo.peso * 0.6;
     }
     if (String(titulo.ano) === termo) pontos += 10;
+    const tmdb = titulo.tmdbId ?? titulo.id;
+    if (String(tmdb) === termo) pontos += 60;
   }
 
   const tituloNormalizado = normalizar(titulo.titulo);

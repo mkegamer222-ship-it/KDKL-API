@@ -26,7 +26,7 @@ test.after(() => servidor?.close());
 
 const json = async (resposta) => ({ status: resposta.status, corpo: await resposta.json() });
 
-async function criarEmbed(tituloId = 'big-buck-bunny') {
+async function criarEmbed(tituloId = '550') {
   const resposta = await fetch(`${base}/v1/tocar/${tituloId}?origem=${encodeURIComponent(base)}`);
   return { resposta, dados: await resposta.json() };
 }
@@ -37,7 +37,8 @@ test('meta: identifica a instância e a base pública', async () => {
   assert.equal(corpo.marca, config.marca);
   assert.equal(corpo.base, base);
   assert.equal(corpo.embed.iframeObrigatorio, true);
-  assert.ok(corpo.totais.titulos >= 5);
+  assert.ok(corpo.totais.titulos >= 2);
+  assert.equal(corpo.totais.titulos, 2);
 });
 
 test('catálogo e busca respondem com paginação', async () => {
@@ -47,11 +48,11 @@ test('catálogo e busca respondem com paginação', async () => {
   assert.equal(lista.corpo.paginacao.pagina, 1);
 
   const serie = await json(await fetch(`${base}/v1/catalogo?tipo=serie`));
-  assert.equal(serie.corpo.itens[0].id, 'curtas-abertos');
+  assert.equal(serie.corpo.itens[0].id, '66732');
 
-  const busca = await json(await fetch(`${base}/v1/busca?q=sintel`));
+  const busca = await json(await fetch(`${base}/v1/busca?q=550`));
   assert.equal(busca.status, 200);
-  assert.equal(busca.corpo.itens[0].id, 'sintel');
+  assert.equal(busca.corpo.itens[0].id, '550');
 
   const curta = await json(await fetch(`${base}/v1/busca?q=a`));
   assert.equal(curta.status, 400);
@@ -90,13 +91,13 @@ test('tocar: devolve embed e nunca expõe URL de mídia', async () => {
 });
 
 test('tocar: série redireciona para o primeiro episódio', async () => {
-  const resposta = await fetch(`${base}/v1/tocar/curtas-abertos`, { redirect: 'manual' });
+  const resposta = await fetch(`${base}/v1/tocar/66732`, { redirect: 'manual' });
   assert.equal(resposta.status, 302);
   assert.match(resposta.headers.get('location'), /temporada=1&episodio=1/);
 });
 
 test('tocar: origem não autorizada retorna 403', async () => {
-  const resposta = await fetch(`${base}/v1/tocar/sintel?origem=${encodeURIComponent('https://invasor.example')}`);
+  const resposta = await fetch(`${base}/v1/tocar/550?origem=${encodeURIComponent('https://invasor.example')}`);
   assert.equal(resposta.status, 403);
   const corpo = await resposta.json();
   assert.equal(corpo.erro.codigo, 'proibido');
@@ -147,7 +148,7 @@ test('sessão do player: exige iframe e entrega fontes com URL', async () => {
   const sessao = await ok.json();
   assert.ok(sessao.fontes.length >= 1);
   assert.match(sessao.fontes[0].url, /^https:\/\//);
-  assert.equal(sessao.titulo.id, 'big-buck-bunny');
+  assert.equal(sessao.titulo.id, '550');
 });
 
 test('sessão do player: falha fechado sem contexto de navegação', async () => {
@@ -233,16 +234,16 @@ test('progresso e favorito via token, com retomada em /v1/continuar', async () =
     'Content-Type': 'application/json',
     Referer: `${base}/doc`,
   };
-  const { dados } = await criarEmbed('sintel');
+  const { dados } = await criarEmbed('550');
 
   const progresso = await fetch(`${base}/v1/sessoes/${dados.sessao.token}/progresso`, {
     method: 'POST',
     headers: cabecalhos,
-    body: JSON.stringify({ posicao: 120, duracao: 888 }),
+    body: JSON.stringify({ posicao: 120, duracao: 139 }),
   });
   assert.equal(progresso.status, 200);
   const { progresso: registro } = await progresso.json();
-  assert.equal(registro.tituloId, 'sintel');
+  assert.equal(registro.tituloId, '550');
   assert.ok(registro.percentual > 10);
 
   const favorito = await fetch(`${base}/v1/sessoes/${dados.sessao.token}/favorito`, {
@@ -253,10 +254,10 @@ test('progresso e favorito via token, com retomada em /v1/continuar', async () =
   assert.equal((await favorito.json()).favorito, true);
 
   const continuar = await json(await fetch(`${base}/v1/continuar`));
-  assert.ok(continuar.corpo.itens.some((item) => item.tituloId === 'sintel'));
+  assert.ok(continuar.corpo.itens.some((item) => item.tituloId === '550'));
 
   const favoritos = await json(await fetch(`${base}/v1/favoritos`));
-  assert.ok(favoritos.corpo.itens.some((item) => item.tituloId === 'sintel'));
+  assert.ok(favoritos.corpo.itens.some((item) => item.tituloId === '550'));
 });
 
 test('biblioteca: preferências rejeitam valores inválidos', async () => {
@@ -281,7 +282,7 @@ test('progresso pela API exige temporada em séries', async () => {
   const resposta = await fetch(`${base}/v1/progresso`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tituloId: 'curtas-abertos', posicao: 10, duracao: 100 }),
+    body: JSON.stringify({ tituloId: '66732', posicao: 10, duracao: 100 }),
   });
   assert.equal(resposta.status, 400);
 });
@@ -301,7 +302,7 @@ test('admin: exige token e gerencia origens', async () => {
   const lista = await json(await fetch(`${base}/v1/admin/origens`, { headers: cabecalhos }));
   assert.ok(lista.corpo.itens.some((item) => item.origem === 'https://parceiro.example'));
 
-  const porOrigem = await fetch(`${base}/v1/tocar/sintel?origem=${encodeURIComponent('https://parceiro.example')}`);
+  const porOrigem = await fetch(`${base}/v1/tocar/550?origem=${encodeURIComponent('https://parceiro.example')}`);
   assert.equal(porOrigem.status, 200);
 
   const removido = await fetch(`${base}/v1/admin/origens?origem=${encodeURIComponent('https://parceiro.example')}`, {
@@ -317,7 +318,7 @@ test('sistema: saúde, estatísticas e OpenAPI', async () => {
   assert.equal(saude.corpo.verificacoes.iframeObrigatorio, true);
 
   const estatisticas = await json(await fetch(`${base}/v1/estatisticas`));
-  assert.ok(estatisticas.corpo.catalogo.titulos >= 5);
+  assert.ok(estatisticas.corpo.catalogo.titulos >= 2);
 
   const openapi = await json(await fetch(`${base}/openapi.json`));
   assert.equal(openapi.corpo.openapi, '3.1.0');

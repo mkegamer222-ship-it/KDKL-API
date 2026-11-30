@@ -83,6 +83,9 @@ test('temporadas e episódios têm identificação própria', async () => {
 
   const filme = await fetch(`${base}/v1/titulos/550/temporadas`);
   assert.equal(filme.status, 400);
+
+  const detalhe = await json(await fetch(`${base}/v1/titulos/550`));
+  assert.equal(detalhe.corpo.midia, 'demonstracao');
 });
 
 test('título inexistente retorna 404 padronizado', async () => {
@@ -347,6 +350,8 @@ test('sistema: saúde, estatísticas e OpenAPI', async () => {
 
   const estatisticas = await json(await fetch(`${base}/v1/estatisticas`));
   assert.ok(estatisticas.corpo.catalogo.titulos >= 2);
+  assert.equal(estatisticas.corpo.catalogo.midia.demonstracao, 2);
+  assert.equal(estatisticas.corpo.catalogo.midia.propria, 0);
 
   const openapi = await json(await fetch(`${base}/openapi.json`));
   assert.equal(openapi.corpo.openapi, '3.1.0');

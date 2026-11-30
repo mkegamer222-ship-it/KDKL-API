@@ -57,6 +57,37 @@ function tokens(texto) {
 }
 
 /** Resumo público de um título (sem endereços de mídia). */
+/** Hosts usados apenas pelos clipes de demonstração do catálogo de exemplo. */
+const HOSTS_DEMONSTRACAO = new Set(['commondatastorage.googleapis.com', 'test-streams.mux.dev']);
+
+function fonteDemonstracao(fonte) {
+  try {
+    return HOSTS_DEMONSTRACAO.has(new URL(String(fonte?.url || '')).host);
+  } catch {
+    return false;
+  }
+}
+
+function fontesDoTitulo(titulo) {
+  if (titulo.tipo !== 'serie') return titulo.fontes || [];
+  return (titulo.temporadas || []).flatMap((t) => t.episodios.flatMap((ep) => ep.fontes || []));
+}
+
+/**
+ * Classifica a mídia de um título a partir das URLs das fontes:
+ * - `propria`: nenhuma fonte é de demonstração (o que você hospeda/licenciou);
+ * - `demonstracao`: todas as fontes são clipes de demonstração;
+ * - `mista`: parte das fontes é de demonstração;
+ * - `indisponivel`: o título não tem fonte nenhuma.
+ */
+function midiaDe(titulo) {
+  const fontes = fontesDoTitulo(titulo);
+  if (!fontes.length) return 'indisponivel';
+  const demo = fontes.filter(fonteDemonstracao).length;
+  if (demo === 0) return 'propria';
+  return demo === fontes.length ? 'demonstracao' : 'mista';
+}
+
 function resumo(titulo) {
   const base = {
     id: titulo.id,
@@ -77,6 +108,7 @@ function resumo(titulo) {
     cartaz: titulo.cartaz,
     fundo: titulo.fundo,
     avisoMidia: titulo.avisoMidia ?? null,
+    midia: midiaDe(titulo),
     url: `/v1/titulos/${titulo.id}`,
   };
   if (titulo.tipo === 'serie') {
@@ -371,6 +403,9 @@ module.exports = {
   identificacaoTemporada,
   fichaEpisodio,
   fichaTemporada,
+  fonteDemonstracao,
+  fontesDoTitulo,
+  midiaDe,
   todos,
   generos,
   listar,

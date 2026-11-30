@@ -1,0 +1,10 @@
+{
+  "versao": "2.0.0",
+  "arquivo": "KDKL-API-v2.0.0.zip",
+  "sha256": "0e0d215d580d98f4858f0722e2b1a2d6cd6700f346aaa1e67a7105fa85f2952d",
+  "importadoEm": "2026-11-30T16:30:58.637Z",
+  "pasta": "origem/kdkl-api",
+  "arquivos": 102,
+  "bytes": 2391424,
+  "observacao": "Cópia de referência da API original (Python). Não é carregada pelo servidor Node e não participa do playback."
+}

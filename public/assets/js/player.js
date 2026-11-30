@@ -670,6 +670,14 @@
     } else {
       chipEp.hidden = true;
     }
+    const chipMidia = $('#chip-midia');
+    if (titulo.midia === 'demonstracao' || titulo.midia === 'mista') {
+      chipMidia.textContent = titulo.midia === 'mista' ? 'MÍDIA MISTA' : 'DEMO';
+      chipMidia.title = titulo.avisoMidia || 'A mídia deste título é de demonstração.';
+      chipMidia.hidden = false;
+    } else {
+      chipMidia.hidden = true;
+    }
     const aviso = $('#aviso-midia');
     aviso.textContent = titulo.avisoMidia || '';
     aviso.hidden = !titulo.avisoMidia;

@@ -220,6 +220,9 @@ test('entrada serverless responde com e sem o prefixo /api', async () => {
     assert.equal(meta.status, 200);
     const corpo = await meta.json();
     assert.equal(corpo.marca, config.marca);
+
+    const comArquivo = await fetch(`http://127.0.0.1:${port}/api/index.js/v1/meta`);
+    assert.equal(comArquivo.status, 200);
   } finally {
     await new Promise((resolver) => servidor.close(resolver));
   }

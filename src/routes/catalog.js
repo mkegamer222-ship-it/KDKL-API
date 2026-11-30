@@ -5,7 +5,7 @@ const config = require('../config');
 const catalog = require('../lib/catalog');
 const { jsonCacheavel, rota, basePublica } = require('../lib/http');
 const { exigir } = require('../lib/auth');
-const { naoEncontrado } = require('../lib/errors');
+const { naoEncontrado, invalido } = require('../lib/errors');
 const endpoints = require('../docs/endpoints');
 const { construirOpenAPI } = require('../docs/openapi');
 
@@ -164,19 +164,86 @@ router.get(
     const detalhe = catalog.detalhe(titulo);
 
     if (req.query.temporada && req.query.episodio) {
-      const ep = catalog.episodio(titulo, req.query.temporada, req.query.episodio);
+      const t = catalog.temporada(titulo, req.query.temporada);
+      const ep = t ? catalog.episodio(titulo, req.query.temporada, req.query.episodio) : null;
       if (!ep) throw naoEncontrado('Episódio não encontrado.');
-      detalhe.episodioSelecionado = {
-        temporada: Number(req.query.temporada),
-        numero: ep.numero,
-        titulo: ep.titulo,
-        sinopse: ep.sinopse,
-        duracao: ep.duracao ?? null,
-        cartaz: ep.cartaz ?? titulo.cartaz,
-      };
+      detalhe.episodioSelecionado = catalog.fichaEpisodio(titulo, t, ep);
     }
 
     jsonCacheavel(req, res, detalhe);
+  }),
+);
+
+/**
+ * Temporadas e episódios têm identificação própria:
+ * temporada `66732-t1`, episódio `66732-t1e1`.
+ */
+router.get(
+  '/titulos/:id/temporadas',
+  exigir('read'),
+  rota((req, res) => {
+    const titulo = catalog.buscarPorId(req.params.id);
+    if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
+    if (titulo.tipo !== 'serie') throw invalido('Este título não é uma série.', { id: titulo.id, tipo: titulo.tipo });
+
+    jsonCacheavel(req, res, {
+      serie: catalog.resumo(titulo),
+      totalTemporadas: titulo.temporadas.length,
+      totalEpisodios: titulo.temporadas.reduce((soma, t) => soma + t.episodios.length, 0),
+      itens: titulo.temporadas.map((t) => catalog.identificacaoTemporada(titulo, t)),
+    });
+  }),
+);
+
+router.get(
+  '/titulos/:id/temporadas/:temporada',
+  exigir('read'),
+  rota((req, res) => {
+    const titulo = catalog.buscarPorId(req.params.id);
+    if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
+    if (titulo.tipo !== 'serie') throw invalido('Este título não é uma série.', { id: titulo.id, tipo: titulo.tipo });
+
+    const t = catalog.temporada(titulo, req.params.temporada);
+    if (!t) throw naoEncontrado('Temporada não encontrada.', { id: titulo.id, temporada: req.params.temporada });
+
+    jsonCacheavel(req, res, {
+      serie: catalog.resumo(titulo),
+      temporada: catalog.fichaTemporada(titulo, t),
+    });
+  }),
+);
+
+router.get(
+  '/titulos/:id/temporadas/:temporada/episodios/:episodio',
+  exigir('read'),
+  rota((req, res) => {
+    const titulo = catalog.buscarPorId(req.params.id);
+    if (!titulo) throw naoEncontrado('Título não encontrado.', { id: req.params.id });
+    if (titulo.tipo !== 'serie') throw invalido('Este título não é uma série.', { id: titulo.id, tipo: titulo.tipo });
+
+    const t = catalog.temporada(titulo, req.params.temporada);
+    const ep = t ? catalog.episodio(titulo, req.params.temporada, req.params.episodio) : null;
+    if (!ep) throw naoEncontrado('Episódio não encontrado.', { temporada: req.params.temporada, episodio: req.params.episodio });
+
+    jsonCacheavel(req, res, {
+      serie: catalog.resumo(titulo),
+      episodio: catalog.fichaEpisodio(titulo, t, ep),
+    });
+  }),
+);
+
+/** Ficha do episódio pelo identificador dele (`66732-t1e1`). */
+router.get(
+  '/episodios/:episodioId',
+  exigir('read'),
+  rota((req, res) => {
+    const achado = catalog.buscarEpisodioPorId(req.params.episodioId);
+    if (!achado) throw naoEncontrado('Episódio não encontrado.', { episodioId: req.params.episodioId });
+
+    jsonCacheavel(req, res, {
+      serie: catalog.resumo(achado.titulo),
+      episodio: catalog.fichaEpisodio(achado.titulo, achado.temporada, achado.episodio),
+    });
   }),
 );
 

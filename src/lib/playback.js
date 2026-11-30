@@ -112,6 +112,38 @@ function extrairUrlFonte(fonte, base) {
  * @param {number|null} ctx.episodio
  * @param {string|null} ctx.servidor
  */
+/** Bloco de episódio exposto ao cliente, com a identificação dele. */
+function blocoEpisodio(titulo, ep) {
+  if (!ep) return null;
+  const t = catalog.temporada(titulo, ep.temporada);
+  const ficha = t ? catalog.fichaEpisodio(titulo, t, ep) : null;
+  return {
+    id: ficha?.id ?? `${titulo.id}-t${ep.temporada}e${ep.numero}`,
+    temporada: ep.temporada,
+    numero: ep.numero,
+    titulo: ep.titulo,
+    sinopse: ep.sinopse,
+    duracao: ep.duracao ?? null,
+    cartaz: ep.cartaz ?? titulo.cartaz,
+    url: ficha?.url ?? null,
+    urlTocar: ficha?.urlTocar ?? null,
+  };
+}
+
+/** Próximo episódio com a identificação dele. */
+function blocoProximo(titulo, proximo) {
+  if (!proximo) return null;
+  const t = catalog.temporada(titulo, proximo.temporada);
+  const ficha = t ? catalog.fichaEpisodio(titulo, t, proximo.episodio) : null;
+  return {
+    id: ficha?.id ?? `${titulo.id}-t${proximo.temporada}e${proximo.episodio.numero}`,
+    temporada: proximo.temporada,
+    numero: proximo.episodio.numero,
+    titulo: proximo.episodio.titulo,
+    urlTocar: ficha?.urlTocar ?? null,
+  };
+}
+
 function criarReproducao({ titulo, preferencias, base, origem, clienteId, temporada, episodio, servidor = null }) {
   const { episodio: ep, fontes } = resolverAlvo(titulo, { temporada, episodio });
   if (!fontes.length) {
@@ -142,28 +174,13 @@ function criarReproducao({ titulo, preferencias, base, origem, clienteId, tempor
       proporcao: '16 / 9',
     },
     titulo: catalog.resumo(titulo),
-    episodio: ep
-      ? {
-          temporada: ep.temporada,
-          numero: ep.numero,
-          titulo: ep.titulo,
-          sinopse: ep.sinopse,
-          duracao: ep.duracao ?? null,
-          cartaz: ep.cartaz ?? titulo.cartaz,
-        }
-      : null,
+    episodio: blocoEpisodio(titulo, ep),
     reproducao: {
       servidores: lista,
       recomendado: lista[0]?.id ?? null,
       legendas: lista.find((s) => s.recomendado)?.legendas ?? [],
       duracao: ep?.duracao ?? titulo.duracao ?? null,
-      proximoEpisodio: proximo
-        ? {
-            temporada: proximo.temporada,
-            numero: proximo.episodio.numero,
-            titulo: proximo.episodio.titulo,
-          }
-        : null,
+      proximoEpisodio: blocoProximo(titulo, proximo),
     },
     regras: {
       iframeObrigatorio: true,
@@ -193,25 +210,10 @@ function sessaoDoPlayer({ payload, base, preferencias, temporada = null, episodi
       servidorInicial: payload.s || null,
     },
     titulo: catalog.detalhe(titulo),
-    episodio: ep
-      ? {
-          temporada: ep.temporada,
-          numero: ep.numero,
-          titulo: ep.titulo,
-          sinopse: ep.sinopse,
-          duracao: ep.duracao ?? null,
-          cartaz: ep.cartaz ?? titulo.cartaz,
-        }
-      : null,
+    episodio: blocoEpisodio(titulo, ep),
     fontes: ordenadas.map((fonte) => extrairUrlFonte(fonte, base)),
     preferencias,
-    proximoEpisodio: proximo
-      ? {
-          temporada: proximo.temporada,
-          numero: proximo.episodio.numero,
-          titulo: proximo.episodio.titulo,
-        }
-      : null,
+    proximoEpisodio: blocoProximo(titulo, proximo),
   };
 }
 

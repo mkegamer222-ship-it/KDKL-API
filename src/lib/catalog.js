@@ -92,18 +92,7 @@ function detalhe(titulo) {
   return {
     ...base,
     direcao: titulo.direcao ?? null,
-    temporadas: (titulo.temporadas || []).map((temporada) => ({
-      numero: temporada.numero,
-      titulo: temporada.titulo,
-      episodios: temporada.episodios.map((ep) => ({
-        numero: ep.numero,
-        titulo: ep.titulo,
-        sinopse: ep.sinopse,
-        duracao: ep.duracao ?? null,
-        cartaz: ep.cartaz ?? titulo.cartaz,
-        url: `/v1/titulos/${titulo.id}?temporada=${temporada.numero}&episodio=${ep.numero}`,
-      })),
-    })),
+    temporadas: (titulo.temporadas || []).map((t) => fichaTemporada(titulo, t)),
   };
 }
 
@@ -256,6 +245,76 @@ function episodio(titulo, numeroTemporada, numeroEpisodio) {
   return t.episodios.find((e) => e.numero === Number(numeroEpisodio)) || null;
 }
 
+/**
+ * Identificadores canônicos de temporada e episódio.
+ *
+ * O título é identificado pelo TMDB id (`550`, `66732`). Temporadas e episódios não têm
+ * id próprio quando o catálogo é montado à mão, então a identificação é derivada do
+ * título + numeração: `66732-t1` (temporada 1) e `66732-t1e1` (episódio 1 da temporada 1).
+ * Se você tiver o id do TMDB para a temporada/episódio, informe `temporadaId`/`episodioId`
+ * (ou `tmdbId` no nível do objeto) e ele passa a ser usado — o derivado vira só um alias.
+ */
+function idTemporada(titulo, t) {
+  return String(t?.temporadaId ?? t?.id ?? `${titulo.id}-t${t?.numero}`);
+}
+
+function idEpisodio(titulo, t, ep) {
+  return String(ep?.episodioId ?? ep?.id ?? `${titulo.id}-t${t.numero}e${ep.numero}`);
+}
+
+function identificacaoTemporada(titulo, t) {
+  return {
+    id: idTemporada(titulo, t),
+    numero: t.numero,
+    tmdbId: t.tmdbId ?? null,
+    totalEpisodios: t.episodios.length,
+    url: `/v1/titulos/${titulo.id}/temporadas/${t.numero}`,
+  };
+}
+
+function fichaEpisodio(titulo, t, ep) {
+  return {
+    id: idEpisodio(titulo, t, ep),
+    temporada: t.numero,
+    numero: ep.numero,
+    tmdbId: ep.tmdbId ?? null,
+    titulo: ep.titulo,
+    sinopse: ep.sinopse,
+    duracao: ep.duracao ?? null,
+    cartaz: ep.cartaz ?? titulo.cartaz,
+    url: `/v1/titulos/${titulo.id}/temporadas/${t.numero}/episodios/${ep.numero}`,
+    urlTocar: `/v1/tocar/${titulo.id}?temporada=${t.numero}&episodio=${ep.numero}`,
+  };
+}
+
+function fichaTemporada(titulo, t) {
+  return {
+    ...identificacaoTemporada(titulo, t),
+    titulo: t.titulo,
+    episodios: t.episodios.map((ep) => fichaEpisodio(titulo, t, ep)),
+  };
+}
+
+/**
+ * Resolve um episódio pelo identificador (canônico ou `tmdbId` do episódio).
+ * Ex.: `66732-t1e1`. Devolve `{ titulo, temporada, episodio }` ou `null`.
+ */
+function buscarEpisodioPorId(identificador) {
+  const chave = String(identificador ?? '').trim().toLowerCase();
+  if (!chave) return null;
+  for (const titulo of titulos) {
+    for (const t of titulo.temporadas || []) {
+      for (const ep of t.episodios) {
+        if (idEpisodio(titulo, t, ep).toLowerCase() === chave) return { titulo, temporada: t, episodio: ep };
+        if (ep.tmdbId !== undefined && String(ep.tmdbId).toLowerCase() === chave) {
+          return { titulo, temporada: t, episodio: ep };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 /** Próximo episódio da série, na ordem de temporada/episódio. */
 function proximoEpisodio(titulo, numeroTemporada, numeroEpisodio) {
   if (titulo.tipo !== 'serie') return null;
@@ -304,6 +363,14 @@ module.exports = {
   resumo,
   detalhe,
   buscarPorId,
+  buscarEpisodioPorId,
+  temporada,
+  episodio,
+  idTemporada,
+  idEpisodio,
+  identificacaoTemporada,
+  fichaEpisodio,
+  fichaTemporada,
   todos,
   generos,
   listar,

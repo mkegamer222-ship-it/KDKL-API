@@ -58,6 +58,33 @@ test('catálogo e busca respondem com paginação', async () => {
   assert.equal(curta.status, 400);
 });
 
+test('temporadas e episódios têm identificação própria', async () => {
+  const temporadas = await json(await fetch(`${base}/v1/titulos/66732/temporadas`));
+  assert.equal(temporadas.status, 200);
+  assert.equal(temporadas.corpo.totalTemporadas, 2);
+  assert.equal(temporadas.corpo.totalEpisodios, 17);
+  assert.deepEqual(temporadas.corpo.itens.map((t) => t.id), ['66732-t1', '66732-t2']);
+  assert.equal(temporadas.corpo.itens[0].totalEpisodios, 8);
+
+  const temporada = await json(await fetch(`${base}/v1/titulos/66732/temporadas/2`));
+  assert.equal(temporada.status, 200);
+  assert.equal(temporada.corpo.temporada.id, '66732-t2');
+  assert.equal(temporada.corpo.temporada.episodios[0].id, '66732-t2e1');
+
+  const episodio = await json(await fetch(`${base}/v1/titulos/66732/temporadas/2/episodios/3`));
+  assert.equal(episodio.status, 200);
+  assert.equal(episodio.corpo.episodio.id, '66732-t2e3');
+  assert.equal(episodio.corpo.episodio.urlTocar, '/v1/tocar/66732?temporada=2&episodio=3');
+
+  const porId = await json(await fetch(`${base}/v1/episodios/66732-t2e3`));
+  assert.equal(porId.status, 200);
+  assert.equal(porId.corpo.episodio.numero, 3);
+  assert.equal(porId.corpo.serie.tmdbId, 66732);
+
+  const filme = await fetch(`${base}/v1/titulos/550/temporadas`);
+  assert.equal(filme.status, 400);
+});
+
 test('título inexistente retorna 404 padronizado', async () => {
   const resposta = await fetch(`${base}/v1/titulos/nao-existe`);
   assert.equal(resposta.status, 404);
@@ -147,6 +174,7 @@ test('sessão do player: exige iframe e entrega fontes com URL', async () => {
   assert.equal(ok.status, 200);
   const sessao = await ok.json();
   assert.ok(sessao.fontes.length >= 1);
+  if (sessao.episodio) assert.match(sessao.episodio.id, /^\d+-t\d+e\d+$/);
   assert.match(sessao.fontes[0].url, /^https:\/\//);
   assert.equal(sessao.titulo.id, '550');
 });

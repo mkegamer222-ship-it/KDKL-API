@@ -107,6 +107,30 @@ test('catálogo: busca com acentos e ordenação', () => {
   assert.equal(paginado.paginacao.pagina, 2);
 });
 
+test('catálogo: identificação de temporada e episódio', () => {
+  const serie = catalog.buscarPorId('66732');
+  const t1 = catalog.temporada(serie, 1);
+  assert.equal(catalog.idTemporada(serie, t1), '66732-t1');
+  assert.equal(catalog.idEpisodio(serie, t1, t1.episodios[0]), '66732-t1e1');
+
+  const ficha = catalog.fichaEpisodio(serie, t1, t1.episodios[1]);
+  assert.equal(ficha.id, '66732-t1e2');
+  assert.equal(ficha.url, '/v1/titulos/66732/temporadas/1/episodios/2');
+  assert.equal(ficha.urlTocar, '/v1/tocar/66732?temporada=1&episodio=2');
+
+  const achado = catalog.buscarEpisodioPorId('66732-t1e2');
+  assert.equal(achado.titulo.id, '66732');
+  assert.equal(achado.episodio.numero, 2);
+  assert.equal(catalog.buscarEpisodioPorId('99999-t9e9'), null);
+
+  // tmdbId vindo do catálogo tem prioridade sobre o derivado
+  const ep = { ...t1.episodios[0], tmdbId: 1209669 };
+  assert.equal(catalog.idEpisodio(serie, t1, ep), '66732-t1e1');
+  const comIdProprio = { ...ep, episodioId: '1209669' };
+  assert.equal(catalog.idEpisodio(serie, t1, comIdProprio), '1209669');
+  assert.equal(catalog.buscarEpisodioPorId('1209669'), null); // não está no catálogo real
+});
+
 test('catálogo: episódios e próximo episódio', () => {
   const serie = catalog.buscarPorId('66732');
   const ep = catalog.episodio(serie, 1, 2);

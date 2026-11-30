@@ -545,7 +545,7 @@
           <span class="episodio__texto">
             <span class="episodio__num">T${temporada.numero} · E${ep.numero}</span>
             <span class="episodio__nome">${ep.titulo}</span>
-            <span class="episodio__meta">${ep.duracao ? `${Math.round(ep.duracao / 60)} min` : 'Episódio'}</span>
+            <span class="episodio__meta">${ep.duracao ? `${Math.round(ep.duracao / 60)} min · ` : ''}${ep.id || ''}</span>
           </span>
         </button>`;
       })
@@ -661,6 +661,14 @@
       chipTmdb.hidden = false;
     } else {
       chipTmdb.hidden = true;
+    }
+    const chipEp = $('#chip-ep');
+    if (dados.episodio) {
+      chipEp.textContent = `T${dados.episodio.temporada}E${dados.episodio.numero}`;
+      chipEp.title = dados.episodio.id ? `Identificação: ${dados.episodio.id}` : '';
+      chipEp.hidden = false;
+    } else {
+      chipEp.hidden = true;
     }
     const aviso = $('#aviso-midia');
     aviso.textContent = titulo.avisoMidia || '';

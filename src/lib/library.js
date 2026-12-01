@@ -259,6 +259,13 @@ function alternarFavorito(clienteId, tituloId) {
   return { favorito: true, tituloId: titulo.id };
 }
 
+/** O título está na lista desta credencial? */
+function temFavorito(clienteId, tituloId) {
+  const alvo = catalog.buscarPorId(tituloId);
+  const id = alvo ? alvo.id : String(tituloId);
+  return Boolean(store.dados().favoritos[chave(clienteId, id)]);
+}
+
 module.exports = {
   PREFERENCIAS_PADRAO,
   QUALIDADES_VALIDAS,
@@ -275,4 +282,5 @@ module.exports = {
   adicionarFavorito,
   removerFavorito,
   alternarFavorito,
+  temFavorito,
 };

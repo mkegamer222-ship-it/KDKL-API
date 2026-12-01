@@ -224,8 +224,8 @@ router.get(
     if (titulo.tipo !== 'serie') throw invalido('Este título não é uma série.', { id: titulo.id, tipo: titulo.tipo });
 
     const t = catalog.temporada(titulo, req.params.temporada);
-    const ep = t ? catalog.episodio(titulo, req.query.temporada, req.episodio) : null;
-    if (!ep) throw naoEncontrado('Episódio não encontrado.', { temporada: req.params.temporada, episodio: req.episodio });
+    const ep = t ? catalog.episodio(titulo, req.params.temporada, req.params.episodio) : null;
+    if (!ep) throw naoEncontrado('Episódio não encontrado.', { temporada: req.params.temporada, episodio: req.params.episodio });
 
     jsonCacheavel(req, res, {
       serie: catalog.resumo(titulo),

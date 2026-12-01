@@ -61,6 +61,8 @@ serviço de terceiros para o front-end.
 **Player** (documento servido por `/embed/<token>`)
 
 - HLS (via hls.js local) e MP4, com seleção de qualidade e failover automático entre servidores.
+- **Verificação de qualidade**: se o 1080p de um conteúdo não carrega, o player rebaixa sozinho para
+  720p (troca de fonte ou derruba só o nível quebrado do HLS) e avisa o servidor.
 - Legendas, velocidade, volume, PiP, tela cheia, retomada da posição, próximo episódio com contagem.
 - Atalhos de teclado, gestos no mobile, Media Session e Screen Wake Lock.
 - Salvamento de progresso a cada 12 s, ao pausar, ao trocar de aba e ao fechar (sendBeacon).
@@ -130,6 +132,43 @@ Quatro verificações independentes protegem o player:
 Além disso, o documento do player envia `Content-Security-Policy: frame-ancestors …` apenas com as
 origens cadastradas, e o JavaScript confere `window.top === window.self` como defesa extra.
 
+### Verificação de qualidade e rebaixamento para 720p
+
+Em conteúdos específicos o 1080p não carrega: o arquivo saiu do ar, o CDN recusa a origem, o
+manifesto HLS existe mas a variante 1080p está quebrada, ou o manifesto só entrega 720p de teto.
+O caminho é verificado em duas pontas.
+
+**No servidor** (`src/lib/disponibilidade.js`), antes de recomendar:
+
+1. cada fonte é sondada em paralelo (HEAD/`Range` para arquivo, GET para HLS) com tempo limite curto,
+   orçamento total e cache por URL;
+2. para HLS, o manifesto é lido: o teto real (`alturaMaxima`) é comparado com a qualidade anunciada
+   e a variante da qualidade anunciada é testada de fato;
+3. se ela não responde, procura-se a maior variante que responde — `qualidadeVerificada` vira 720 e
+   a fonte continua utilizável, só que rebaixada;
+4. fontes comprovadamente fora do ar (`404`, `410`, `5xx`, manifesto inválido) vão para o fim da fila;
+5. `reproducao.qualidade` resume tudo: `qualidadeAnunciada`, `qualidadeRecomendada`, `rebaixamento`
+   e um `aviso` pronto para exibir.
+
+Quando a sondagem não consegue concluir (rede do servidor não alcança o CDN, estouro de tempo,
+`403` de hotlink), o estado fica `desconhecida` e **a fonte não é condenada** — a decisão passa para
+o player. Conteúdo nunca some por causa de uma sondagem inconclusiva.
+
+**No player**, que é quem vê a falha acontecer:
+
+- a sessão já abre na primeira fonte utilizável (`sessao.servidorInicial`), pulando as indisponíveis;
+- vigília de carregamento (15 s) e de buffer travado (25 s): passou disso, a fonte é marcada como
+  indisponível e a reprodução segue na qualidade seguinte, no ponto em que estava;
+- erros fatais do HLS e do elemento `video` entram no mesmo failover, com uma nova tentativa de rede
+  antes de trocar;
+- falhas repetidas num único nível do HLS derrubam **só aquele nível** (`removeLevel`) e o ABR
+  continua no degrau de baixo — sem trocar de servidor;
+- se o manifesto entrega menos do que a fonte anunciava, o chip mostra o teto real e o aviso aparece;
+- cada falha é relatada em `POST /v1/sessoes/{token}/falha`, que marca a fonte por
+  `DISPONIBILIDADE_CACHE_FALHA` segundos: quem vier depois já começa em 720p.
+
+Para pular a sondagem numa chamada: `GET /v1/tocar/{id}?verificar=0`.
+
 Para autorizar um site:
 
 ```bash
@@ -169,6 +208,7 @@ Tudo sob `/v1`, com a mesma base derivada do host da requisição.
 | GET | `/v1/sessoes/{token}` | dados da sessão (uso interno do player) |
 | POST | `/v1/sessoes/{token}/progresso` | progresso autenticado pelo token |
 | POST | `/v1/sessoes/{token}/favorito` | alterna favorito pelo token |
+| POST | `/v1/sessoes/{token}/falha` | **relata fonte que não carregou** e rebaixa a recomendação |
 | GET | `/v1/favoritos` | lista de favoritos |
 | POST | `/v1/favoritos` | adiciona favorito |
 | DELETE | `/v1/favoritos/{tituloId}` | remove favorito |
@@ -404,9 +444,17 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example). As pr
 | `EMBED_TTL` | `1800` | validade do embed (s) |
 | `EMBED_STRICT` | `true` | exige iframe |
 | `EMBED_ALLOW_HEADERLESS` | `false` | aceita requisições sem `Sec-Fetch-*` (só depuração) |
+| `EMBED_PLAYGROUND` | `false` | relaxa o contexto de iframe em host local (só depuração) |
 | `ALLOW_ANY_ORIGIN` | `false` | libera qualquer origem (dev) |
 | `RL_GERAL` / `RL_REPRODUCAO` | `240` / `90` | limite por minuto |
 | `CACHE_CATALOGO` | `60` | `s-maxage` das leituras |
+| `VERIFICAR_DISPONIBILIDADE` | `true` | sonda as fontes antes de recomendar qualidade |
+| `DISPONIBILIDADE_PROFUNDA` | `true` | abre o manifesto e testa a variante anunciada |
+| `DISPONIBILIDADE_TIMEOUT` | `4000` | tempo limite de cada sondagem (ms) |
+| `DISPONIBILIDADE_ORCAMENTO` | `6000` | orçamento total da verificação (ms) |
+| `DISPONIBILIDADE_CONCORRENCIA` | `4` | fontes sondadas em paralelo |
+| `DISPONIBILIDADE_CACHE` | `300` | TTL do resultado positivo (s) |
+| `DISPONIBILIDADE_CACHE_FALHA` | `90` | TTL de fonte indisponível / relatada (s) |
 | `MAX_HISTORICO` | `400` | retenção de progresso |
 | `BRAND_NAME` | `KDKL API` | nome exibido pela API |
 
@@ -433,6 +481,7 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example). As pr
 │   ├── lib/
 │   │   ├── auth.js            # chaves, escopos, admin
 │   │   ├── catalog.js         # busca, filtros, paginação
+│   │   ├── disponibilidade.js # sondagem das fontes e teto real de qualidade
 │   │   ├── embedguard.js      # regras de iframe/origem/CSP
 │   │   ├── playback.js        # ranking de fontes, sessão, embed
 │   │   ├── library.js         # favoritos, progresso, preferências
@@ -465,6 +514,12 @@ npm test
 Cobrem: assinatura/expiração de tokens, normalização de origens, ordenação de fontes, busca,
 sanitização de `/v1/tocar` (nenhuma URL de mídia), bloqueio de embed fora de iframe, sessão do
 player, progresso e favoritos via token, ETag/304, limites e rotas administrativas.
+
+`test/disponibilidade.test.js` sobe um CDN de mentira que reproduz o caso real — manifesto com a
+variante 1080p em `404` e a 720p no ar — e confere o rebaixamento de ponta a ponta: leitura do
+manifesto, qualidade verificada, ordem das fontes, resumo com aviso, `?verificar=0` e o relato de
+falha do player. Sondagens inconclusivas (`403`, rede fora, tempo estourado) também são testadas,
+para garantir que nunca condenam uma fonte.
 
 ---
 
@@ -546,6 +601,20 @@ Gere um novo embed: cada carregamento de página deve pedir um token novo (`EMBE
 **Vídeo não carrega.**
 A fonte pode exigir CORS ou estar fora do ar. O player troca de servidor automaticamente; o console
 mostra o motivo do HLS.
+
+**O 1080p de alguns títulos fica carregando para sempre.**
+Já era: a verificação de disponibilidade sonda a fonte antes de recomendar e o player rebaixa para
+720p sozinho (veja [Verificação de qualidade](#verificação-de-qualidade-e-rebaixamento-para-720p)).
+Para investigar um título:
+
+```bash
+curl -s "$BASE/v1/tocar/550?origem=https://seu-site.com" | jq '.reproducao.qualidade, .reproducao.servidores[] | {id, qualidade, qualidadeVerificada, disponivel, verificacao}'
+```
+
+`verificacao.motivo` diz o que aconteceu (`http_404`, `variante_indisponivel`, `teto_menor`,
+`manifesto_invalido`, `tempo_excedido`, `rede_inacessivel`, `orcamento_excedido`). Se o seu servidor
+não tem saída para o CDN, tudo volta como `desconhecida` — nesse caso quem resolve é o player, e vale
+aumentar `DISPONIBILIDADE_TIMEOUT`. Para desligar a sondagem: `VERIFICAR_DISPONIBILIDADE=false`.
 
 **Porta em uso.**
 `PORT=3001 npm start`.

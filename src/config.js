@@ -161,6 +161,11 @@ const config = {
   /** Permite o próprio host da API como origem de embed (necessário para a demo). */
   permitirProprioHost: booleano(process.env.ALLOW_SELF_ORIGIN, true),
   permitirSemCabecalhos: booleano(process.env.EMBED_ALLOW_HEADERLESS, false),
+  /**
+   * Relaxa a verificação de contexto do player em host local/prévia.
+   * Só para depuração: em produção o embed exige iframe de verdade.
+   */
+  playgroundLivre: booleano(process.env.EMBED_PLAYGROUND, false),
 
   chaves: lerChaves(),
   escoposConhecidos: ['read', 'play', 'library', 'admin'],
@@ -174,6 +179,35 @@ const config = {
   cache: {
     catalogo: inteiro(process.env.CACHE_CATALOGO, 60),
     estatico: inteiro(process.env.CACHE_ESTATICO, 86_400),
+  },
+
+  /**
+   * Verificação de disponibilidade das fontes de mídia.
+   *
+   * Uma fonte anunciada como 1080p pode estar fora do ar ou entregar um
+   * manifesto cujo teto real é 720p. Quando isso acontece, a verificação
+   * rebaixa a qualidade recomendada antes de o player começar a carregar —
+   * e o player repete a checagem no navegador, que é quem dá a palavra final.
+   */
+  disponibilidade: {
+    ativo: booleano(process.env.VERIFICAR_DISPONIBILIDADE, true),
+    /** Sondagem profunda: abre o manifesto HLS e testa a variante anunciada. */
+    profunda: booleano(process.env.DISPONIBILIDADE_PROFUNDA, true),
+    /** Tempo limite de cada requisição de sondagem, em ms. */
+    timeoutMs: inteiro(process.env.DISPONIBILIDADE_TIMEOUT, 4000),
+    /**
+     * Orçamento total da verificação, em ms. Estourou, o resto da lista segue
+     * sem verificação (`desconhecida`) — a resposta nunca fica refém do CDN.
+     */
+    orcamentoMs: inteiro(process.env.DISPONIBILIDADE_ORCAMENTO, 6000),
+    /** Quantas fontes são sondadas ao mesmo tempo. */
+    concorrencia: inteiro(process.env.DISPONIBILIDADE_CONCORRENCIA, 4),
+    /** TTL do resultado positivo, em segundos. */
+    cacheSegundos: inteiro(process.env.DISPONIBILIDADE_CACHE, 300),
+    /** TTL do resultado negativo (indisponível), em segundos. */
+    cacheFalhaSegundos: inteiro(process.env.DISPONIBILIDADE_CACHE_FALHA, 90),
+    /** TTL de quando a sondagem não concluiu nada (rede bloqueada/estouro). */
+    cacheDesconhecidaSegundos: inteiro(process.env.DISPONIBILIDADE_CACHE_DESCONHECIDA, 30),
   },
 
   maxHistorico: inteiro(process.env.MAX_HISTORICO, 400),

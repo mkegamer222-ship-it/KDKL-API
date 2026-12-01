@@ -494,6 +494,7 @@ const lista = [
       { nome: 'episodio', tipo: 'integer', descricao: 'Obrigatório para séries.' },
       { nome: 'qualidade', tipo: 'integer', descricao: 'Sugere a qualidade inicial (a escolha final segue suas preferências).', valores: [2160, 1440, 1080, 720, 480] },
       { nome: 'servidor', tipo: 'string', descricao: 'Força um servidor específico pelo id retornado em reproducao.servidores.' },
+      { nome: 'verificar', tipo: 'boolean', descricao: 'Sonda as fontes antes de recomendar. Com 0, devolve a ordem declarada no catálogo.', padrao: 1 },
       { nome: 'origem', tipo: 'string', descricao: 'Origem que vai embutir o player. Obrigatória quando a chamada não é feita pelo navegador.' },
     ],
     exemplo: {
@@ -519,11 +520,41 @@ const lista = [
           episodio: null,
           reproducao: {
             servidores: [
-              { id: '550-mp4', nome: 'Servidor Principal', qualidade: 720, audio: 'original', tipo: 'mp4', recomendado: true },
+              {
+                id: '550-hls',
+                nome: 'Servidor Principal',
+                qualidade: 1080,
+                qualidadeVerificada: 720,
+                audio: 'original',
+                tipo: 'hls',
+                recomendado: true,
+                disponivel: true,
+                rebaixado: true,
+                verificacao: {
+                  estado: 'disponivel',
+                  motivo: 'variante_indisponivel',
+                  observacao: '1080p não respondeu (http_404); teto disponível: 720p.',
+                  alturaMaxima: 1080,
+                  latenciaMs: 212,
+                },
+              },
+              { id: '550-mp4', nome: 'Servidor 1', qualidade: 720, qualidadeVerificada: 720, audio: 'original', tipo: 'mp4', recomendado: false, disponivel: true, rebaixado: false, verificacao: { estado: 'disponivel', motivo: 'ok', observacao: null, alturaMaxima: null, latenciaMs: 88 } },
             ],
-            recomendado: '550-mp4',
+            recomendado: '550-hls',
             legendas: [{ idioma: 'en', rotulo: 'English' }],
             duracao: 139,
+            qualidade: {
+              total: 2,
+              disponiveis: 2,
+              indisponiveis: 0,
+              desconhecidas: 0,
+              rebaixadas: 1,
+              qualidadeAnunciada: 1080,
+              qualidadeRecomendada: 720,
+              qualidadeAlternativa: 720,
+              rebaixamento: true,
+              aviso: '1080p não confirmada para este conteúdo · reprodução em 720p.',
+            },
             proximoEpisodio: null,
           },
           regras: { iframeObrigatorio: true, mensagem: 'Reproduza apenas dentro do iframe retornado em sessao.iframe.' },
@@ -537,6 +568,8 @@ const lista = [
       'O embed expira em 30 minutos (configurável em EMBED_TTL). Gere um novo a cada carregamento de página.',
       'O token carrega a sua credencial, então progresso e favoritos continuam funcionando dentro do player.',
       'O endereço de mídia nunca chega à página que embute: só o player, na origem da API, recebe as URLs.',
+      'Cada servidor sai verificado: `disponivel` diz se a fonte respondeu, `qualidadeVerificada` é a qualidade que ela realmente entrega e `reproducao.qualidade.aviso` explica o rebaixamento quando o 1080p não carrega.',
+      'A verificação roda no servidor com tempo limite e cache (VERIFICAR_DISPONIBILIDADE). Quando ela não consegue concluir, o estado fica `desconhecida` e o player decide no navegador.',
     ],
   }),
 
@@ -550,26 +583,32 @@ const lista = [
     escopos: [],
     parametros: [
       { nome: 'token', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Token do embed devolvido por /v1/tocar.' },
+      { nome: 'verificar', tipo: 'boolean', descricao: 'Repete a sondagem das fontes antes de entregar a lista.', padrao: 1 },
     ],
     exemplo: { metodo: 'GET', caminho: '/v1/sessoes/{token}' },
     respostas: [
       {
         status: 200,
-        descricao: 'Sessão válida com as fontes já ordenadas pelas suas preferências.',
+        descricao: 'Sessão válida com as fontes já ordenadas por disponibilidade e preferência.',
         exemplo: {
-          sessao: { expiraEm: '2026-11-30T18:30:00.000Z', servidorInicial: null },
+          sessao: { expiraEm: '2026-11-30T18:30:00.000Z', servidorInicial: '550-mp4' },
           titulo: { id: '550', tmdbId: 550, titulo: 'Clube da Luta', ano: 1999 },
           episodio: null,
           fontes: [
             {
               id: '550-mp4',
               qualidade: 720,
+              qualidadeVerificada: 720,
               audio: 'original',
               tipo: 'mp4',
               url: 'https://exemplo-de-cdn/video.mp4',
+              disponivel: true,
+              rebaixada: false,
+              verificacao: { estado: 'disponivel', motivo: 'ok', observacao: null, alturaMaxima: null, latenciaMs: 88 },
               legendas: [{ idioma: 'en', rotulo: 'English', url: '{{BASE}}/assets/legendas/demo-en.vtt' }],
             },
           ],
+          qualidade: { total: 1, disponiveis: 1, indisponiveis: 0, rebaixadas: 0, qualidadeAnunciada: 720, qualidadeRecomendada: 720, rebaixamento: false, aviso: null },
           preferencias: { qualidade: [1080, 720, 480], audio: ['dublado', 'nacional', 'legendado', 'original'], legendas: 'pt-BR', autoplay: true, velocidade: 1 },
           progresso: { posicao: 64, duracao: 139, percentual: 46, concluido: false },
           favorito: false,
@@ -582,6 +621,7 @@ const lista = [
     notas: [
       'Endpoint interno do player. Não deve ser chamado por aplicações externas.',
       'Se o documento não estiver dentro de um iframe, a resposta é 403 e nenhuma mídia é entregue.',
+      'As fontes vêm na ordem de uso: as indisponíveis ficam por último e `sessao.servidorInicial` aponta para a primeira que responde.',
     ],
   }),
 
@@ -624,6 +664,51 @@ const lista = [
     ],
     exemplo: { metodo: 'POST', caminho: '/v1/sessoes/{token}/favorito' },
     respostas: [{ status: 200, descricao: 'Estado atual do favorito.', exemplo: { favorito: true, tituloId: '550' } }],
+  }),
+
+  ep({
+    id: 'sessao-falha',
+    categoria: 'reproducao',
+    metodo: 'POST',
+    rota: '/v1/sessoes/{token}/falha',
+    titulo: 'Relatar fonte que não carregou',
+    resumo: 'O player avisa que uma qualidade falhou; a API rebaixa a recomendação.',
+    escopos: [],
+    parametros: [
+      { nome: 'token', tipo: 'string', local: 'path', obrigatorio: true, descricao: 'Token do embed.' },
+    ],
+    corpo: [
+      { nome: 'servidor', tipo: 'string', obrigatorio: true, descricao: 'Id da fonte que falhou (fontes[].id da sessão).' },
+      { nome: 'motivo', tipo: 'string', descricao: 'Motivo curto da falha (ex.: "manifesto fora do ar", "tempo_excedido").' },
+      { nome: 'qualidade', tipo: 'integer', descricao: 'Qualidade que estava em reprodução quando falhou.' },
+    ],
+    exemplo: {
+      metodo: 'POST',
+      caminho: '/v1/sessoes/{token}/falha',
+      corpo: { servidor: '550-hls', motivo: 'manifesto fora do ar', qualidade: 1080 },
+    },
+    respostas: [
+      {
+        status: 200,
+        descricao: 'Fonte marcada como indisponível e nova recomendação calculada.',
+        exemplo: {
+          registrado: true,
+          servidor: '550-hls',
+          motivo: 'manifesto fora do ar',
+          qualidadeAnterior: 1080,
+          recomendado: '550-mp4',
+          qualidade: { qualidadeAnunciada: 1080, qualidadeRecomendada: 720, rebaixamento: true, aviso: '1080p indisponível para este conteúdo · reprodução em 720p.' },
+          validoPorSegundos: 90,
+        },
+      },
+      { status: 400, descricao: 'Campo "servidor" ausente.' },
+      { status: 403, descricao: 'Token inválido.' },
+      { status: 404, descricao: 'A fonte não pertence a esta sessão.' },
+    ],
+    notas: [
+      'Fecha o ciclo da verificação: quem falha primeiro poupa os espectadores seguintes, que já abrem no degrau disponível (720p quando o 1080p não carrega).',
+      'A marcação vale por DISPONIBILIDADE_CACHE_FALHA segundos (padrão 90) e depois a fonte é sondada de novo.',
+    ],
   }),
 
   // ------------------------------------------------------------ biblioteca

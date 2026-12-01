@@ -627,6 +627,24 @@ svg {
   color: var(--v-acqua);
 }
 
+/* Fonte com disponibilidade duvidosa (medida pela API ou falha no player). */
+.menu__linha--alerta {
+  color: #ffd9a8;
+}
+
+.menu__linha--alerta small {
+  color: #e8a96a;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu__linha--alerta:hover {
+  background: rgba(255, 176, 92, 0.12);
+  color: #ffe7c9;
+}
+
 .menu__separador {
   height: 1px;
   background: var(--v-linha);

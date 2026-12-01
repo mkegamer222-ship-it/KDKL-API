@@ -47,6 +47,50 @@
     episodioAtual: null,
     temporadaAberta: 1,
     mostrandoErro: false,
+    // ---- verificação de qualidade / failover
+    falhas: new Map(),          // id da fonte → { motivo, detalhe, quando }
+    tentativasRede: new Set(),  // fontes que já tiveram uma nova chance de rede
+    nivelFalhas: new Map(),     // nível HLS → nº de falhas seguidas
+    timerCarga: null,           // vigília do carregamento inicial
+    timerEspera: null,          // vigília de travamento no meio da reprodução
+    queriaTocar: false,
+    avisoQualidade: null,       // último aviso de rebaixamento recebido da API
+  };
+
+  /**
+   * Limites da verificação de disponibilidade feita aqui no navegador.
+   *
+   * A API já chega com uma verificação própria, mas quem manda é o player: é
+   * ele que vê o 1080p travar. Passou destes limites, a fonte é marcada como
+   * indisponível, o servidor é avisado (`POST /v1/sessoes/{token}/falha`) e a
+   * reprodução continua na qualidade seguinte — normalmente 720p.
+   */
+  const LIMITES = {
+    cargaMs: 15_000,        // tempo para a fonte dar o primeiro sinal de vida
+    esperaMs: 25_000,       // tempo de buffer vazio durante a reprodução
+    falhasPorNivel: 3,      // falhas seguidas de fragmento antes de derrubar um nível HLS
+  };
+
+  const MOTIVOS_HLS = {
+    manifestLoadError: 'manifesto fora do ar',
+    manifestLoadTimeOut: 'manifesto não respondeu',
+    manifestParseError: 'manifesto inválido',
+    manifestIncompatibleCodecsError: 'codecs não suportados neste navegador',
+    levelLoadError: 'playlist de qualidade fora do ar',
+    levelLoadTimeOut: 'playlist de qualidade não respondeu',
+    levelEmptyError: 'playlist de qualidade vazia',
+    fragLoadError: 'segmentos de vídeo fora do ar',
+    fragLoadTimeOut: 'segmentos de vídeo não responderam',
+    fragParseError: 'segmento de vídeo inválido',
+    bufferStalledError: 'carregamento travado',
+    bufferAppendError: 'falha ao montar o buffer',
+  };
+
+  const ERROS_DE_MEDIA = {
+    1: 'carregamento interrompido pelo navegador',
+    2: 'falha de rede ao baixar o vídeo',
+    3: 'falha ao decodificar o vídeo',
+    4: 'fonte fora do ar ou formato não suportado',
   };
 
   const ICONES = {
@@ -155,7 +199,9 @@
   function atualizarChips() {
     const fonte = S.fontes[S.indice];
     if (!fonte) return;
-    $('#chip-servidor').textContent = `${fonte.qualidade ? `${fonte.qualidade}p` : 'Auto'}${fonte.rotulo ? ` · ${fonte.rotulo}` : ''}`;
+    const chipServidor = $('#chip-servidor');
+    chipServidor.textContent = `${rotuloDeQualidade(fonte)}${fonte.rotulo ? ` · ${fonte.rotulo}` : ''}`;
+    chipServidor.title = avisoDaFonte(fonte) || '';
     const chipQ = $('#chip-qualidade');
     if (S.niveis.length) {
       const nivel = S.nivelAtual >= 0 ? S.niveis[S.nivelAtual] : null;
@@ -244,23 +290,196 @@
     $('#btn-legenda').setAttribute('aria-pressed', S.legendaAtiva ? 'true' : 'false');
   }
 
-  function anexarFonte(indice, { manterTempo = null, tocar = true } = {}) {
+  // ------------------------------------------- verificação de disponibilidade
+  /** Qualidade que vale na prática: a medida pela API/manifesto, se houver. */
+  function qualidadeDaFonte(fonte) {
+    return Number(fonte?.qualidadeVerificada || fonte?.qualidade) || 0;
+  }
+
+  function rotuloDeQualidade(fonte) {
+    const q = qualidadeDaFonte(fonte);
+    return q ? `${q}p` : 'Auto';
+  }
+
+  function rotuloDaFalha(fonte) {
+    const falha = S.falhas.get(fonte?.id);
+    if (fonte?.disponivel === false) return fonte.verificacao?.observacao || 'indisponível na verificação';
+    if (falha) return falha.detalhe ? `${falha.motivo} (${falha.detalhe})` : falha.motivo;
+    if (fonte?.rebaixada) return `teto real de ${qualidadeDaFonte(fonte)}p`;
+    return null;
+  }
+
+  /** Texto curto explicando por que esta fonte não está na qualidade anunciada. */
+  function avisoDaFonte(fonte) {
+    if (!fonte) return null;
+    const anunciada = Number(fonte.qualidade) || 0;
+    const real = qualidadeDaFonte(fonte);
+    const falha = rotuloDaFalha(fonte);
+    if (falha) return `${anunciada ? `${anunciada}p: ` : ''}${falha}`;
+    if (anunciada && real && real < anunciada) return `Anunciado ${anunciada}p · disponível até ${real}p`;
+    return null;
+  }
+
+  /** A fonte ainda é candidata? Não falhou aqui e a API não a condenou. */
+  function fonteUtil(fonte) {
+    if (!fonte) return false;
+    if (fonte.disponivel === false) return false;
+    return !S.falhas.has(fonte.id);
+  }
+
+  /** Primeira fonte utilizável na ordem de preferência vinda da API. */
+  function melhorIndiceUtil() {
+    return S.fontes.findIndex((fonte) => fonteUtil(fonte));
+  }
+
+  /** Próxima fonte utilizável depois de `depoisDe`, varrendo a lista inteira. */
+  function proximoIndiceUtil(depoisDe) {
+    const total = S.fontes.length;
+    if (!total) return -1;
+    for (let passo = 1; passo < total; passo += 1) {
+      const indice = (depoisDe + passo) % total;
+      if (fonteUtil(S.fontes[indice])) return indice;
+    }
+    return -1;
+  }
+
+  /** Índice inicial da sessão: o servidor pedido, desde que esteja utilizável. */
+  function escolherIndiceInicial(dados) {
+    const pedido = (dados.fontes || []).findIndex((f) => f.id === dados.sessao?.servidorInicial);
+    if (pedido >= 0 && fonteUtil(dados.fontes[pedido])) return pedido;
+
+    const util = melhorIndiceUtil();
+    if (util >= 0) {
+      if (pedido >= 0) avisarRebaixamento(dados.fontes[pedido], dados.fontes[util], dados.qualidade?.aviso);
+      return util;
+    }
+    // Ninguém passou na verificação: tenta o pedido e deixa o failover agir.
+    return pedido >= 0 ? pedido : 0;
+  }
+
+  function avisarRebaixamento(de, para, avisoDaApi) {
+    const origem = qualidadeDaFonte(de);
+    const destino = qualidadeDaFonte(para);
+    const mensagem =
+      avisoDaApi ||
+      (origem && destino && origem !== destino
+        ? `${origem}p indisponível · iniciando em ${destino}p`
+        : 'Fonte indisponível · iniciando em outro servidor');
+    toast(mensagem, 3_600);
+  }
+
+  // ------------------------------------------------------------- vigílias
+  function pararVigilia() {
+    clearTimeout(S.timerCarga);
+    S.timerCarga = null;
+  }
+
+  /** Qualquer sinal de vida da mídia cancela a vigília de carregamento. */
+  function sinalDeVida() {
+    pararVigilia();
+    clearTimeout(S.timerEspera);
+    S.timerEspera = null;
+  }
+
+  function iniciarVigilia(fonte) {
+    pararVigilia();
+    S.timerCarga = setTimeout(() => {
+      if (S.fontes[S.indice]?.id !== fonte.id) return;
+      falharFonte(fonte, 'não respondeu a tempo', `sem vídeo em ${Math.round(LIMITES.cargaMs / 1000)} s`);
+    }, LIMITES.cargaMs);
+  }
+
+  /**
+   * Travou no meio da reprodução? Dá um tempo generoso e, se o buffer não
+   * andar, trata como indisponibilidade e desce um degrau de qualidade.
+   */
+  function vigiarEspera() {
+    clearTimeout(S.timerEspera);
+    if (!LIMITES.esperaMs || video.readyState >= 3) return;
+    const fonte = S.fontes[S.indice];
+    if (!fonte) return;
+    S.timerEspera = setTimeout(() => {
+      if (video.paused || video.ended || video.readyState >= 3) return;
+      if (S.fontes[S.indice]?.id !== fonte.id) return;
+      falharFonte(fonte, 'carregamento travado', 'buffer sem progresso');
+    }, LIMITES.esperaMs);
+  }
+
+  /**
+   * Registra a fonte como indisponível nesta sessão e avisa o servidor, para
+   * que os próximos espectadores já comecem na qualidade seguinte.
+   */
+  function marcarFalha(fonte, motivo, detalhe = null) {
+    if (!fonte) return;
+    S.falhas.set(fonte.id, { motivo, detalhe, quando: Date.now() });
+    console.warn('[player] fonte indisponível', fonte.id, motivo, detalhe || '');
+    reportarFalha(fonte, motivo);
+    reconstruirMenu();
+    atualizarChips();
+  }
+
+  function reportarFalha(fonte, motivo) {
+    try {
+      fetch(`${API}/falha`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          servidor: fonte.id,
+          motivo: String(motivo || 'falha_no_player').slice(0, 64),
+          qualidade: qualidadeDaFonte(fonte) || null,
+        }),
+        keepalive: true,
+      })
+        .then((resposta) => (resposta.ok ? resposta.json() : null))
+        .then((dados) => {
+          if (dados?.qualidade?.aviso) S.avisoQualidade = dados.qualidade.aviso;
+        })
+        .catch(() => {});
+    } catch {
+      /* relato é opcional */
+    }
+  }
+
+  /** Falhou: marca, avisa e segue para a próxima qualidade disponível. */
+  function falharFonte(fonte, motivo, detalhe = null) {
+    if (!fonte) return;
+    sinalDeVida();
+    marcarFalha(fonte, motivo, detalhe);
+    tentarProximaFonte(motivo);
+  }
+
+  function anexarFonte(indice, { manterTempo = null, tocar = true, forcar = false } = {}) {
     const fonte = S.fontes[indice];
     if (!fonte) {
       mostrarErro('Nenhum servidor disponível', 'Este título não possui fontes de reprodução agora.');
       return;
     }
+
+    // Verificação de disponibilidade: se esta fonte já é conhecida como fora do
+    // ar (a API mediu ou ela falhou aqui), pula direto para a qualidade que
+    // responde. É assim que o 1080p vira 720p sem tela preta nem spinner preso.
+    if (!forcar && !fonteUtil(fonte)) {
+      const alternativa = melhorIndiceUtil();
+      if (alternativa >= 0 && alternativa !== indice) {
+        avisarRebaixamento(fonte, S.fontes[alternativa]);
+        S.indice = alternativa;
+        return anexarFonte(alternativa, { manterTempo, tocar, forcar: true });
+      }
+    }
+
     S.indice = indice;
+    S.queriaTocar = Boolean(tocar);
+    S.nivelFalhas.clear();
     limparFonte();
     carregandoOn(true);
     esconderErro();
 
     aplicarLegendas(fonte, S.dados?.preferencias?.legendas || 'pt-BR');
-    atualizarChips();
-    $('#chip-servidor').textContent = `${fonte.qualidade ? `${fonte.qualidade}p` : 'Auto'}${fonte.rotulo ? ` · ${fonte.rotulo}` : ''}`;
     reconstruirMenu();
+    atualizarChips();
 
     const iniciarPlayback = () => {
+      sinalDeVida();
       if (Number.isFinite(manterTempo) && manterTempo > 2) {
         try {
           video.currentTime = manterTempo;
@@ -274,6 +493,7 @@
     };
 
     const ehHls = fonte.tipo === 'hls' || /\.m3u8(\?|$)/i.test(fonte.url);
+    iniciarVigilia(fonte);
 
     if (ehHls && window.Hls && window.Hls.isSupported()) {
       const hls = new window.Hls({
@@ -282,16 +502,28 @@
         capLevelToPlayerSize: true,
         maxBufferLength: 30,
         backBufferLength: 30,
+        // Não deixa a playlist principal morrer de vez na primeira falha.
+        manifestLoadingMaxRetry: 3,
+        manifestLoadingRetryDelay: 500,
+        levelLoadingMaxRetry: 4,
+        fragLoadingMaxRetry: 4,
       });
       S.hls = hls;
       hls.loadSource(fonte.url);
       hls.attachMedia(video);
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        S.niveis = [...hls.levels].sort((a, b) => b.height - a.height);
+        S.niveis = [...hls.levels].sort((a, b) => (b.height || 0) - (a.height || 0));
         S.nivelAtual = -1;
+        S.nivelFalhas.clear();
+        avisarTetoDeQualidade(fonte);
         reconstruirMenu();
         atualizarChips();
         iniciarPlayback();
+      });
+      hls.on(window.Hls.Events.FRAG_LOADED, (_evento, dados_) => {
+        // Fragmento entregue: a contagem de falhas daquele nível zera.
+        const nivel = dados_?.frag?.level;
+        if (Number.isInteger(nivel)) S.nivelFalhas.delete(nivel);
       });
       hls.on(window.Hls.Events.LEVEL_SWITCHED, (_evento, dados_) => {
         if (hls.autoLevelEnabled) {
@@ -301,8 +533,19 @@
         }
       });
       hls.on(window.Hls.Events.ERROR, (_evento, dados_) => {
-        if (!dados_.fatal) return;
-        console.warn('[player] erro HLS', dados_);
+        if (S.hls !== hls) return; // fonte já substituída: ignora eventos antigos
+
+        if (!dados_.fatal) {
+          // Falha num nível específico (tipicamente o mais alto, 1080p): depois
+          // de insistir, derruba só aquele nível e continua no seguinte.
+          if (dados_.type === window.Hls.ErrorTypes.NETWORK_ERROR && Number.isInteger(dados_.level)) {
+            rebaixarNivelInstavel(hls, dados_.level, dados_.details);
+          }
+          return;
+        }
+
+        console.warn('[player] erro HLS fatal', dados_);
+
         if (dados_.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
           try {
             hls.recoverMediaError();
@@ -311,7 +554,19 @@
             /* segue para o failover */
           }
         }
-        tentarProximaFonte('O servidor adaptativo falhou.');
+
+        if (dados_.type === window.Hls.ErrorTypes.NETWORK_ERROR && !S.tentativasRede.has(fonte.id)) {
+          // Primeira falha de rede: uma nova tentativa antes de trocar de fonte.
+          S.tentativasRede.add(fonte.id);
+          try {
+            hls.startLoad();
+            return;
+          } catch {
+            /* segue para o failover */
+          }
+        }
+
+        falharFonte(fonte, MOTIVOS_HLS[dados_.details] || 'falha no servidor adaptativo', dados_.details || null);
       });
     } else if (ehHls && video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = fonte.url;
@@ -322,14 +577,96 @@
     }
   }
 
-  function tentarProximaFonte(motivo) {
-    if (S.indice + 1 < S.fontes.length) {
-      toast(motivo ? `${motivo} Trocando de servidor…` : 'Trocando de servidor…');
-      anexarFonte(S.indice + 1, { manterTempo: video.currentTime, tocar: true });
+  /**
+   * O manifesto entrega menos do que a fonte anunciava? Ajusta o rótulo e avisa
+   * uma única vez — sem isso o usuário vê "1080p" enquanto assiste em 720p.
+   */
+  function avisarTetoDeQualidade(fonte) {
+    const anunciada = Number(fonte.qualidade) || 0;
+    const teto = S.niveis.length ? Number(S.niveis[0]?.height) || 0 : 0;
+    if (!anunciada || !teto || teto >= anunciada) return;
+    fonte.qualidadeVerificada = teto;
+    fonte.rebaixada = true;
+    toast(`${anunciada}p indisponível nesta fonte · reproduzindo em ${teto}p`, 3_400);
+    reconstruirMenu();
+    atualizarChips();
+  }
+
+  /**
+   * Derruba um nível HLS que insiste em falhar (ex.: a variante 1080p de um
+   * conteúdo específico) e deixa o ABR seguir no degrau de baixo. Só vale
+   * quando existe um nível menor para continuar — senão o problema é a fonte
+   * inteira, e quem resolve é o failover.
+   */
+  function rebaixarNivelInstavel(hls, nivel, detalhe) {
+    const info = hls.levels?.[nivel];
+    if (!info) return;
+
+    const falhas = (S.nivelFalhas.get(nivel) || 0) + 1;
+    S.nivelFalhas.set(nivel, falhas);
+    if (falhas < LIMITES.falhasPorNivel) return;
+
+    const restantes = (hls.levels || []).filter((_, i) => i !== nivel);
+    if (!restantes.length) return; // era o único nível: o problema é a fonte inteira
+    const tetoNovo = restantes.reduce((maior, l) => Math.max(maior, l.height || 0), 0);
+
+    try {
+      hls.removeLevel(nivel);
+    } catch {
       return;
     }
-    mostrarErro('Não foi possível reproduzir', 'Todos os servidores falharam. Tente novamente em instantes.');
+
+    // Os índices dos níveis mudam depois da remoção: zera a contagem.
+    S.nivelFalhas.clear();
+    if (S.nivelAtual >= 0) {
+      S.nivelAtual = -1;
+      try {
+        hls.currentLevel = -1;
+      } catch {
+        /* segue em automático */
+      }
+    }
+    S.niveis = [...hls.levels].sort((a, b) => (b.height || 0) - (a.height || 0));
+    reconstruirMenu();
+    atualizarChips();
+    console.warn(`[player] nível ${info.height}p removido após ${falhas} falhas seguidas (${detalhe || 'sem detalhe'})`);
+    toast(
+      tetoNovo < (info.height || 0)
+        ? `${info.height}p instável · reduzindo para ${tetoNovo}p`
+        : `${info.height}p instável · nível removido`,
+      3_000,
+    );
   }
+
+  function tentarProximaFonte(motivo) {
+    const atual = S.fontes[S.indice];
+    const indice = proximoIndiceUtil(S.indice);
+
+    if (indice >= 0) {
+      const destino = S.fontes[indice];
+      const de = qualidadeDaFonte(atual);
+      const para = qualidadeDaFonte(destino);
+      const mensagem =
+        de && para && para !== de
+          ? `${de}p indisponível · trocando para ${para}p`
+          : `${motivo ? `${motivo}. ` : ''}Trocando de servidor…`;
+      toast(mensagem, 3_400);
+      anexarFonte(indice, { manterTempo: video.currentTime, tocar: S.queriaTocar, forcar: true });
+      return;
+    }
+
+    const falharam = S.fontes
+      .filter((f) => S.falhas.has(f.id) || f.disponivel === false)
+      .map((f) => rotuloDeQualidade(f));
+    const resumo = falharam.length
+      ? `Nenhuma destas qualidades respondeu: ${[...new Set(falharam)].join(', ')}. `
+      : '';
+    mostrarErro(
+      'Não foi possível reproduzir',
+      `${resumo}${S.avisoQualidade || 'Todos os servidores falharam. Tente novamente em instantes.'}`,
+    );
+  }
+
 
   function tentarTocar() {
     const promessa = video.play();
@@ -417,10 +754,11 @@
 
     partes.push('<div class="menu__grupo"><div class="menu__titulo">Servidor</div>');
     S.fontes.forEach((f, i) => {
-      const detalhe = [f.qualidade ? `${f.qualidade}p` : null, f.audio, f.rotulo].filter(Boolean).join(' · ');
+      const problema = rotuloDaFalha(f);
+      const detalhe = problema || [f.qualidade ? `${f.qualidade}p` : null, f.audio, f.rotulo].filter(Boolean).join(' · ');
       partes.push(
-        `<button class="menu__linha" role="menuitemradio" data-acao="fonte" data-valor="${i}" aria-checked="${i === S.indice}">
-          ${f.qualidade ? `${f.qualidade}p` : 'Auto'} ${f.tipo === 'hls' ? '· adaptativo' : ''}<small>${detalhe || '—'}</small>
+        `<button class="menu__linha${problema ? ' menu__linha--alerta' : ''}" role="menuitemradio" data-acao="fonte" data-valor="${i}" aria-checked="${i === S.indice}" title="${problema ? 'Disponibilidade duvidosa: tente outro servidor' : ''}">
+          ${rotuloDeQualidade(f)} ${f.tipo === 'hls' ? '· adaptativo' : ''}<small>${detalhe || '—'}</small>
         </button>`,
       );
     });
@@ -482,8 +820,13 @@
     const valor = alvo.dataset.valor;
 
     if (acao === 'fonte') {
-      anexarFonte(Number(valor), { manterTempo: video.currentTime });
-      toast(`Servidor: ${S.fontes[Number(valor)]?.rotulo || `${S.fontes[Number(valor)]?.qualidade || ''}p`}`);
+      const alvo = Number(valor);
+      // Escolha manual: esquece a falha registrada e tenta de novo.
+      S.falhas.delete(S.fontes[alvo]?.id);
+      S.tentativasRede.delete(S.fontes[alvo]?.id);
+      anexarFonte(alvo, { manterTempo: video.currentTime, forcar: true });
+      const fonte = S.fontes[alvo];
+      toast(`Servidor: ${rotuloDeQualidade(fonte)}${fonte?.rotulo ? ` · ${fonte.rotulo}` : ''}`);
     }
     if (acao === 'nivel') {
       const i = Number(valor);
@@ -649,6 +992,14 @@
     S.velocidade = Number(dados.preferencias?.velocidade) || 1;
     S.iniciado = false;
 
+    // Nova sessão/episódio: zera o histórico de falhas e assume o aviso de
+    // qualidade que a API já calculou (ex.: "1080p indisponível · usando 720p").
+    S.falhas = new Map();
+    S.tentativasRede = new Set();
+    S.nivelFalhas = new Map();
+    S.avisoQualidade = dados.qualidade?.aviso || null;
+    sinalDeVida();
+
     const titulo = dados.titulo;
     document.title = `${titulo.titulo}${dados.episodio ? ` · T${dados.episodio.temporada} E${dados.episodio.numero}` : ''} · KDKL API`;
 
@@ -696,9 +1047,10 @@
     montarProximo();
     pararProximo();
 
-    const alvo = S.fontes.findIndex((f) => f.id === dados.sessao?.servidorInicial);
-    const indice = alvo >= 0 ? alvo : 0;
-    anexarFonte(indice, { tocar: false });
+    // Começa na melhor fonte *disponível*: se a API detectou que o 1080p não
+    // responde para este conteúdo, o player já abre direto no degrau seguinte.
+    anexarFonte(escolherIndiceInicial(dados), { tocar: false });
+    S.queriaTocar = Boolean(iniciar);
 
     // Retomada de progresso
     const progresso = dados.progresso;
@@ -725,6 +1077,7 @@
   }
 
   video.addEventListener('loadedmetadata', () => {
+    sinalDeVida();
     atualizarTempo();
     atualizarBotaoPlay();
   });
@@ -756,14 +1109,32 @@
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
   });
   video.addEventListener('volumechange', atualizarVolume);
-  video.addEventListener('waiting', () => carregandoOn(true));
-  video.addEventListener('playing', () => carregandoOn(false));
-  video.addEventListener('canplay', () => carregandoOn(false));
+  video.addEventListener('waiting', () => {
+    carregandoOn(true);
+    vigiarEspera();
+  });
+  video.addEventListener('playing', () => {
+    sinalDeVida();
+    carregandoOn(false);
+  });
+  video.addEventListener('canplay', () => {
+    sinalDeVida();
+    carregandoOn(false);
+  });
   video.addEventListener('seeking', () => carregandoOn(true));
   video.addEventListener('seeked', () => carregandoOn(false));
   video.addEventListener('error', () => {
     if (!S.dados) return;
-    tentarProximaFonte('Falha ao carregar o vídeo.');
+    // Com hls.js quem trata a falha é a própria biblioteca — ela sabe o nível e
+    // o fragmento que quebraram, e consegue derrubar só o 1080p quando precisa.
+    // Aqui vale para MP4 e para o HLS nativo do Safari.
+    if (S.hls) return;
+    const codigo = video.error?.code;
+    falharFonte(
+      S.fontes[S.indice],
+      ERROS_DE_MEDIA[codigo] || 'falha ao carregar o vídeo',
+      video.error?.message || null,
+    );
   });
   video.addEventListener('ended', () => {
     salvarProgresso(true);
@@ -1073,13 +1444,21 @@
   // ---------------------------------------------------------- mensagens
   $('#btn-tentar').addEventListener('click', () => {
     esconderErro();
-    anexarFonte(S.indice, { manterTempo: video.currentTime || null });
+    // "Tentar novamente" insiste na mesma fonte: limpa a marcação de falha.
+    S.falhas.delete(S.fontes[S.indice]?.id);
+    S.tentativasRede.delete(S.fontes[S.indice]?.id);
+    anexarFonte(S.indice, { manterTempo: video.currentTime || null, forcar: true });
   });
 
   $('#btn-trocar').addEventListener('click', () => {
     esconderErro();
-    const proximoIndice = (S.indice + 1) % Math.max(1, S.fontes.length);
-    anexarFonte(proximoIndice, { manterTempo: video.currentTime || null });
+    const indice = proximoIndiceUtil(S.indice);
+    const alvo = indice >= 0 ? indice : (S.indice + 1) % Math.max(1, S.fontes.length);
+    S.falhas.delete(S.fontes[alvo]?.id);
+    S.tentativasRede.delete(S.fontes[alvo]?.id);
+    anexarFonte(alvo, { manterTempo: video.currentTime || null, forcar: true });
+    const fonte = S.fontes[alvo];
+    if (fonte) toast(`Servidor: ${rotuloDeQualidade(fonte)}${fonte.rotulo ? ` · ${fonte.rotulo}` : ''}`);
   });
 
   // ---------------------------------------------------------------- init
